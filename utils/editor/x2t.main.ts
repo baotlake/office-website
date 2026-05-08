@@ -1,8 +1,9 @@
+type X2t = Module;
+
 export class X2tConverter {
   private scriptUrl: string;
-  private initPromise: Promise<void> | null = null;
-
-  public x2t: any;
+  private initPromise: Promise<X2t> | null = null;
+  public x2t: X2t | null = null;
 
   constructor({ scriptUrl }: { scriptUrl: string }) {
     this.scriptUrl = scriptUrl;
@@ -14,7 +15,7 @@ export class X2tConverter {
       return await this.initPromise;
     }
 
-    this.initPromise = new Promise(async (resolve, reject) => {
+    this.initPromise = new Promise<X2t>(async (resolve, reject) => {
       const script = document.createElement("script");
       script.src = new URL(this.scriptUrl, location.href).href;
 
@@ -24,26 +25,27 @@ export class X2tConverter {
         document.head.appendChild(script);
       });
 
-      this.x2t = (window as any).Module;
+      const x2t = window.Module;
+      this.x2t = x2t;
       await new Promise<void>((res) => {
-        this.x2t.onRuntimeInitialized = () => {
+        x2t.onRuntimeInitialized = () => {
           res();
         };
       });
 
       try {
-        this.x2t.FS.mkdir("/working");
-        this.x2t.FS.mkdir("/working/media");
-        this.x2t.FS.mkdir("/working/fonts");
-        this.x2t.FS.mkdir("/working/themes");
+        x2t.FS.mkdir("/working");
+        x2t.FS.mkdir("/working/media");
+        x2t.FS.mkdir("/working/fonts");
+        x2t.FS.mkdir("/working/themes");
       } catch (err) {
         console.error(err);
       }
 
-      resolve();
+      resolve(x2t);
     });
 
-    await this.initPromise;
+    return await this.initPromise;
   }
 
   public async convert(
@@ -54,9 +56,9 @@ export class X2tConverter {
       media: {} as Record<string, ArrayBuffer>,
       fonts: {} as Record<string, ArrayBuffer>,
       themes: {} as Record<string, ArrayBuffer>,
-    }
+    },
   ) {
-    await this.init();
+    const x2t = await this.init();
 
     const fileFrom = "/working/doc." + inputFormat;
     const fileTo = "/working/doc." + outputFormat;
@@ -73,18 +75,18 @@ export class X2tConverter {
     <m_sFontDir>/working/fonts/</m_sFontDir>
 </TaskQueueDataConvert>`;
 
-    this.x2t.FS.writeFile(fileFrom, new Uint8Array(data));
-    this.x2t.FS.writeFile("/working/params.xml", params);
+    x2t.FS.writeFile(fileFrom, new Uint8Array(data));
+    x2t.FS.writeFile("/working/params.xml", params);
     try {
       // running conversion
-      this.x2t.ccall("main1", ["number"], ["string"], ["/working/params.xml"]);
+      x2t.ccall("main1", ["number"], ["string"], ["/working/params.xml"]);
     } catch (e) {
       console.error(e);
     }
 
     let output: ArrayBuffer | null = null;
     try {
-      output = this.x2t.FS.readFile(fileTo);
+      output = x2t.FS.readFile(fileTo);
     } catch (e) {
       console.error("Failed reading converted file", e);
     }
@@ -99,11 +101,12 @@ export class X2tConverter {
   }
 
   private async readMedia() {
+    const x2t = this.x2t!
     const images: { name: string; data: Uint8Array }[] = [];
-    const files = this.x2t.FS.readdir("/working/media/");
+    const files = x2t.FS.readdir("/working/media/");
     files.forEach((file: string) => {
       if (file !== "." && file !== "..") {
-        var fileData = this.x2t.FS.readFile("/working/media/" + file, {
+        const fileData = x2t.FS.readFile("/working/media/" + file, {
           encoding: "binary",
         });
         images.push({

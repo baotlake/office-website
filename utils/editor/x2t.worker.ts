@@ -15,14 +15,21 @@ import { AvsFileType, X2tConvertParams, X2tConvertResult } from "./types";
 const BASE_URL = self.location.origin + "/x2t-1/";
 // const BASE_URL = self.location.origin + "/wasm/x2t/";
 
-let x2t: any = null;
+let _x2t: Module | null = null;
 let initPromise: Promise<void> | null = null;
+
+function getX2t() {
+  if (!_x2t) {
+    throw new Error("x2t module not found");
+  }
+  return _x2t;
+}
 
 /**
  * Initialize x2t module in Worker context
  */
 async function initX2t(): Promise<void> {
-  if (x2t) return;
+  if (_x2t) return;
   // self.wasmBinaryFile = BASE_URL + "x2t.wasm";
 
   const scriptUrl = BASE_URL + "x2t.js";
@@ -35,7 +42,8 @@ async function initX2t(): Promise<void> {
   // Load x2t script in Worker context
   importScripts(scriptUrl);
 
-  x2t = (self as any).Module;
+  _x2t = self.Module;
+  const x2t = getX2t();
 
   // Wait for WASM runtime initialization
   await new Promise<void>((resolve) => {
@@ -75,6 +83,7 @@ ensureInit().catch((err) => {
  * Clean up temporary files after conversion
  */
 function cleanupFiles(files: string[]): void {
+  const x2t = getX2t();
   for (const file of files) {
     try {
       x2t.FS.unlink(file);
@@ -86,6 +95,7 @@ function cleanupFiles(files: string[]): void {
 }
 
 function cleanMedia() {
+  const x2t = getX2t();
   try {
     const mediaFiles = x2t.FS.readdir("/working/media/");
     for (const file of mediaFiles) {
@@ -102,6 +112,7 @@ function cleanMedia() {
  * Read media files from the working directory
  */
 function readMedia(): { [key: string]: Uint8Array<ArrayBuffer> } {
+  const x2t = getX2t();
   const media: { [key: string]: Uint8Array<ArrayBuffer> } = {};
   try {
     const files = x2t.FS.readdir("/working/media/");
@@ -152,6 +163,7 @@ function writeInputs({
 ${content}
 </TaskQueueDataConvert>`;
 
+  const x2t = getX2t();
   x2t.FS.writeFile(xmlPath, xml);
   if (data) {
     x2t.FS.writeFile(fileFrom, new Uint8Array(data));
@@ -186,6 +198,8 @@ async function convert({
   const toPath = "/working/" + fileTo;
   const files = [fromPath, toPath, xmlPath];
 
+  const x2t = getX2t();
+
   writeInputs({
     fileFrom: fromPath,
     fileTo: toPath,
@@ -203,13 +217,32 @@ async function convert({
     writeInputs({
       fileFrom: fromPath,
       fileTo: viaPath,
-      data: null as never,
+      data: null,
     });
     x2t.ccall("main1", ["number"], ["string"], [xmlPath]);
     writeInputs({
       fileFrom: viaPath,
       fileTo: toPath,
-      data: null as never,
+      data: null,
+    });
+    files.push(viaPath);
+  }
+
+  if (
+    fileFrom.endsWith(".csv") ||
+    formatFrom == AvsFileType.AVS_FILE_SPREADSHEET_CSV
+  ) {
+    const viaPath = fromPath + ".xlsx";
+    writeInputs({
+      fileFrom: fromPath,
+      fileTo: viaPath,
+      data: null,
+    });
+    x2t.ccall("main1", ["number"], ["string"], [xmlPath]);
+    writeInputs({
+      fileFrom: viaPath,
+      fileTo: toPath,
+      data: null,
     });
     files.push(viaPath);
   }
@@ -250,7 +283,7 @@ async function convert({
 interface WorkerMessage {
   id?: number;
   type: "convert";
-  payload?: any;
+  payload: X2tConvertParams;
 }
 
 /**

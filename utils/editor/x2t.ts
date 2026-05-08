@@ -7,15 +7,19 @@
 
 import { X2tConvertParams, X2tConvertResult } from "./types";
 
-interface PendingMessage {
-  resolve: (value: any) => void;
+interface PendingMessage<T> {
+  resolve: (value: T | PromiseLike<T>) => void;
   reject: (error: Error) => void;
 }
+
+type Payload = {
+  [key: string]: unknown;
+};
 
 interface WorkerResponse {
   id: number;
   type: string;
-  payload?: any;
+  payload?: Payload;
   error?: string;
 }
 
@@ -23,7 +27,7 @@ export class X2tConverter {
   private worker: Worker | null = null;
   private initPromise: Promise<void> | null = null;
   private messageId = 0;
-  private pendingMessages = new Map<number, PendingMessage>();
+  private pendingMessages = new Map<number, PendingMessage<unknown>>();
 
   constructor() {
     // Auto-initialize worker on construction
@@ -42,8 +46,8 @@ export class X2tConverter {
   /**
    * Send message to worker and wait for response
    */
-  private sendMessage<T>(type: string, payload?: any): Promise<T> {
-    return new Promise((resolve, reject) => {
+  private sendMessage<T = unknown>(type: string, payload?: Payload) {
+    return new Promise<unknown>((resolve, reject) => {
       if (!this.worker) {
         reject(new Error("Worker not initialized"));
         return;
@@ -58,7 +62,7 @@ export class X2tConverter {
       } else {
         this.worker.postMessage({ id, type, payload });
       }
-    });
+    }) as Promise<T>;
   }
 
   /**
@@ -143,12 +147,12 @@ export class X2tConverter {
     const cloneMap = (map?: { [key: string]: Uint8Array }) => {
       if (!map) return undefined;
       return Object.fromEntries(
-        Object.entries(map).map(([key, value]) => [key, value.slice(0)])
+        Object.entries(map).map(([key, value]) => [key, value.slice(0)]),
       );
     };
 
     // Clone ArrayBuffer since it will be transferred
-    const dataClone = data.slice(0);
+    const dataClone = data && data.slice(0);
 
     const payload = {
       data: dataClone,
