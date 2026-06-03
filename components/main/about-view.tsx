@@ -1,7 +1,5 @@
-"use client";
-
 import { Github, Info, ShieldCheck, Heart } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/components/i18n-provider";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { useAppStore } from "@/store";
 import { isDarkTheme } from "@/utils/utils";

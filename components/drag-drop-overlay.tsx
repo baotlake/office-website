@@ -1,7 +1,5 @@
-"use client";
-
 import { useEffect, useRef, useState } from "react";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/components/i18n-provider";
 
 interface DragDropOverlayProps {
   onFileDrop: (file: File, handle?: FileSystemFileHandle) => void;
@@ -131,7 +129,7 @@ export function DragDropOverlay({ onFileDrop }: DragDropOverlayProps) {
         </div>
       </div>
 
-      <style jsx global>{`
+      <style>{`
         @keyframes fadeIn {
           from {
             opacity: 0;

@@ -1,5 +1,3 @@
-"use client"
-
 import {
   CircleCheckIcon,
   InfoIcon,
@@ -7,15 +5,17 @@ import {
   OctagonXIcon,
   TriangleAlertIcon,
 } from "lucide-react"
-import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { useAppStore, useHasHydrated } from "@/store"
+import { isDarkTheme } from "@/utils/utils"
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
+  const theme = useAppStore((state) => state.theme)
+  const hasHydrated = useHasHydrated()
 
   return (
     <Sonner
-      theme={theme as ToasterProps["theme"]}
+      theme={hasHydrated && isDarkTheme(theme) ? "dark" : "light"}
       className="toaster group"
       icons={{
         success: <CircleCheckIcon className="size-4" />,

@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/%E7%89%88%E6%9C%AC-0.1.0-blue.svg" alt="Version">
-  <img src="https://img.shields.io/badge/%E6%A1%86%E6%9E%B6-Next.js%2015-black.svg" alt="Framework">
+  <img src="https://img.shields.io/badge/%E6%A1%86%E6%9E%B6-TanStack%20Start-black.svg" alt="Framework">
   <img src="https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-AGPL%20v3-orange.svg" alt="License">
   <a href="https://o.ziziyi.com/">
     <img src="https://img.shields.io/badge/%E7%BD%91%E7%AB%99-o.ziziyi.com-blue.svg" alt="Website">
@@ -43,14 +43,14 @@
 
 - **📂 多格式支持**: 支持打开和编辑 `.docx`、`.xlsx` 和 `.pptx` 文件。
 - **🔒 本地优先**: 所有文件均在浏览器本地处理，确保数据隐私。
-- **⚡ 快速且响应迅速**: 基于 Next.js 15+ 构建，并针对性能进行了优化。
+- **⚡ 快速且响应迅速**: 基于 TanStack Start 构建，并针对性能进行了优化。
 - **🛠️ 丰富工具**: 集成了先进的编辑功能。
 - **📦 持久化存储**: 使用 IndexedDB 进行本地文件管理。
 - **🌐 云端集成**: 通过 Uppy 轻松选择文件（支持 Google Drive、Dropbox、OneDrive）。
 
 ## 🛠️ 技术栈
 
-- **框架**: [Next.js](https://nextjs.org/)
+- **框架**: [TanStack Start](https://tanstack.com/start)
 - **状态管理**: [Zustand](https://github.com/pmndrs/zustand)
 - **UI 组件**: [Radix UI](https://www.radix-ui.com/) & [Lucide Icons](https://lucide.dev/)
 - **数据库**: [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API) (通过 `idb`)

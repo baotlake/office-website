@@ -1,18 +1,14 @@
-"use client";
-
-import Link from "next/link";
+import { Link } from "@tanstack/react-router";
 import {
   Layout,
   Plus,
   FolderOpen,
   Info,
   Settings,
-  Puzzle,
 } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/components/i18n-provider";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
-import { getNewUrl } from "@/utils/editor/utils";
 import { isExtensionAvailable, EXTENSION_STORE_URL } from "@/utils/extension";
 import { getDocConfig } from "@/lib/document-types";
 import {
@@ -84,10 +80,10 @@ export function Sidebar({ pathname }: SidebarProps) {
                 return (
                   <Link
                     key={type}
-                    href={getNewUrl(type)}
+                    to="/editor"
+                    search={{ new: type }}
                     className={cn(
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
-                      // Light mode: use doc colors; Dark mode: use custom dark styles
                       doc.bgColor,
                       "dark:bg-white/5 dark:hover:bg-white/10 dark:border dark:border-white/5",
                     )}
@@ -96,7 +92,6 @@ export function Sidebar({ pathname }: SidebarProps) {
                       className={cn(
                         "w-5 h-5",
                         doc.color,
-                        // Ensure icons are vibrant in dark mode
                         "dark:text-primary dark:filter dark:brightness-125",
                       )}
                     />
@@ -117,7 +112,7 @@ export function Sidebar({ pathname }: SidebarProps) {
           return (
             <Link
               key={item.id}
-              href={item.href}
+              to={item.href}
               className={cn(
                 "w-full flex items-center gap-3 px-3 py-2.5 rounded-md transition-colors text-sm font-medium",
                 isActive
@@ -163,7 +158,7 @@ export function Sidebar({ pathname }: SidebarProps) {
           </a>
         )}
         <Link
-          href="/settings"
+          to="/settings"
           className={cn(
             "w-full flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-md",
             pathname === "/settings"
@@ -181,7 +176,7 @@ export function Sidebar({ pathname }: SidebarProps) {
         </Link>
 
         <Link
-          href="/about"
+          to="/about"
           className={cn(
             "w-full flex items-center gap-3 px-3 py-2 text-sm transition-colors rounded-md",
             pathname === "/about"

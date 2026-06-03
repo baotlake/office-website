@@ -1,13 +1,8 @@
-"use client";
-
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { FolderOpen, Clock, X, Loader2 } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/components/i18n-provider";
 import { cn } from "@/lib/utils";
-import { getNewUrl } from "@/utils/editor/utils";
 import { FilePickerCard } from "@/components/file-picker-card";
 import { DocumentIcon } from "@/components/document-icon";
 import { getDocConfig } from "@/lib/document-types";
@@ -36,7 +31,7 @@ export function OpenView({
   const [isLoading, setIsLoading] = useState(true);
   const [loadingTemplate, setLoadingTemplate] = useState<string | null>(null);
 
-  const router = useRouter();
+  const navigate = useNavigate();
   const server = useAppStore((state) => state.server);
 
   // Load recent files on mount
@@ -77,7 +72,7 @@ export function OpenView({
     try {
       const url = `/files/${encodeURIComponent(tpl.filename)}`;
       await server.openUrl(url, { fileType: tpl.type, fileName: tpl.filename });
-      router.push("/editor");
+      await navigate({ to: "/editor" });
     } catch (err) {
       console.error("Failed to open template:", err);
     } finally {
@@ -111,7 +106,7 @@ export function OpenView({
 
     // Open the file and navigate to editor
     await server.open(file);
-    router.push("/editor");
+    await navigate({ to: "/editor" });
   };
 
   const newDocTypes = [
@@ -148,7 +143,8 @@ export function OpenView({
             return (
               <Link
                 key={type}
-                href={getNewUrl(type)}
+                to="/editor"
+                search={{ new: type }}
                 className={cn(
                   "flex flex-col items-center justify-center gap-2 p-4 bg-muted/40 dark:bg-white/5 border border-border rounded-2xl hover:shadow-lg hover:-translate-y-0.5 transition-all group overflow-hidden md:flex-1 md:min-w-0",
                   doc.hoverBorderColor,
@@ -176,7 +172,7 @@ export function OpenView({
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold">{t("Recommended")}</h2>
           <button
-            onClick={() => router.push("/template")}
+            onClick={() => navigate({ to: "/template" })}
             className="text-xs text-primary font-medium hover:underline"
           >
             {t("More templates")}
@@ -195,9 +191,7 @@ export function OpenView({
                   "aspect-16/10 rounded-lg border border-border dark:border-white/5 shadow-sm group-hover:shadow-md group-hover:border-primary/30 transition-all relative overflow-hidden bg-white dark:bg-zinc-900",
                 )}
               >
-                <Image
-                  width={480}
-                  height={270}
+                <img
                   src={`/files/${encodeURIComponent(tpl.preview)}`}
                   alt={tpl.name}
                   className="w-full min-h-full h-auto object-cover object-top group-hover:scale-105 transition-transform duration-500 opacity-90 group-hover:opacity-100"

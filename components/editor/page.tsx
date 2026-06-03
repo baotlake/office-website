@@ -1,5 +1,3 @@
-"use client";
-
 import { useLayoutEffect, useRef, useEffect, useState } from "react";
 import { useAppStore, useResolvedLanguage, useHasHydrated } from "@/store";
 import {
@@ -15,7 +13,7 @@ import { DocEditor } from "@/utils/editor/types";
 import { createExtensionLoader } from "@/utils/extension";
 import InstallExtensionDialog from "@/components/install-extension-dialog";
 
-export default function Page() {
+export function EditorPage() {
   const server = useAppStore((state) => state.server);
   const language = useResolvedLanguage();
   const theme = useAppStore((state) => state.theme);
@@ -71,7 +69,7 @@ export default function Page() {
 
       const xhr = createXHRProxy(win.XMLHttpRequest);
       const fetchProxy = createFetchProxy(win);
-      const _Worker = win.Worker;
+      const WorkerConstructor = win.Worker;
 
       xhr.use((request: Request) => {
         return server.handleRequest(request);
@@ -80,21 +78,17 @@ export default function Page() {
         return server.handleRequest(request);
       });
       Object.assign(win, {
-        io: io,
+        io,
         XMLHttpRequest: xhr,
         fetch: fetchProxy,
-        Worker: function (url: string, options?: WorkerOptions) {
-          const u = new URL(url, location.origin);
-          return new _Worker(
-            u.href.replace(u.origin, location.origin),
+        Worker: function Worker(url: string, options?: WorkerOptions) {
+          const workerUrl = new URL(url, location.origin);
+          return new WorkerConstructor(
+            workerUrl.href.replace(workerUrl.origin, location.origin),
             options,
           );
         },
       });
-
-      // const script = iframeDoc.createElement("script");
-      // script.src = apiUrl;
-      // iframeDoc.body.appendChild(script);
     };
 
     const createEditor = () => {
@@ -111,7 +105,6 @@ export default function Page() {
           key: doc.key,
           title: doc.title,
           url: doc.url,
-
           permissions: {
             edit: editing && doc.fileType !== "pdf",
             chat: false,
@@ -121,9 +114,9 @@ export default function Page() {
             print: false,
           },
         },
-        documentType: documentType,
+        documentType,
         editorConfig: {
-          lang: lang,
+          lang,
           coEditing: {
             mode: "fast",
             change: false,
@@ -132,7 +125,7 @@ export default function Page() {
             ...user,
           },
           customization: {
-            uiTheme: uiTheme,
+            uiTheme,
             features: {
               spellcheck: {
                 change: false,
@@ -146,47 +139,21 @@ export default function Page() {
           },
         },
         events: {
-          onAppReady: async (e: unknown) => {
-            console.log("App ready", e, editor);
+          onAppReady: () => {
             onAppReady();
           },
-          onDocumentReady: (e: unknown) => {
-            console.log("Document ready", e);
-          },
-          onDocumentStateChange: (e: { data: boolean; target: unknown }) => {
-            console.log("Document state change", e);
+          onDocumentStateChange: (e: { data: boolean }) => {
             if (e.data) {
               isDirty.current = true;
             }
           },
-          onRequestOpen: (e: unknown) => {
-            console.log("onRequestOpen", e);
-          },
-          onError: (e: unknown) => {
-            console.log("Error", e);
-          },
-          onInfo: (e: unknown) => {
-            console.log("Info", e);
-          },
-          onWarning: (e: unknown) => {
-            console.log("onWarning", e);
-          },
-          onRequestSaveAs: (e: unknown) => {
-            console.log("onRequestSaveAs", e);
-          },
-          onSaveDocument: (e: unknown) => {
-            console.log("onSaveDocument", e);
+          onSaveDocument: () => {
             isDirty.current = false;
           },
-          onDownloadAs: (e: unknown) => {
-            console.log("onDownloadAs", e);
-          },
-          onSave: (e: unknown) => {
-            console.log("onSave", e);
+          onSave: () => {
             isDirty.current = false;
           },
-          writeFile: async (e: unknown) => {
-            console.log("writeFile", e);
+          writeFile: async () => {
             isDirty.current = false;
           },
         },
@@ -201,7 +168,7 @@ export default function Page() {
     };
 
     const loadEditor = () => {
-      if (window.DocsAPI && window.DocsAPI.DocEditor) {
+      if (window.DocsAPI?.DocEditor) {
         createEditor();
         return;
       }
@@ -223,7 +190,7 @@ export default function Page() {
 
     const init = async () => {
       if (newDoc) {
-        server.openNew(newDoc)
+        server.openNew(newDoc);
       }
       if (fileUrl && !fileId) {
         const { loader, tryDirect } = createExtensionLoader({
@@ -232,41 +199,35 @@ export default function Page() {
         });
         tryDirectRef.current = tryDirect;
         server.openUrl(fileUrl, {
-          fileType: searchParams.get("fileType") || '',
-          fileName: searchParams.get("fileName") || '',
+          fileType: searchParams.get("fileType") || "",
+          fileName: searchParams.get("fileName") || "",
           loader,
-        })
+        });
       }
-      loadEditor()
-    }
+      loadEditor();
+    };
 
-    init()
+    init();
 
     return () => {
       MockSocket.off("connect", server.handleConnect);
       MockSocket.off("disconnect", server.handleDisconnect);
       editor?.destroyEditor?.();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasHydrated]);
+  }, [hasHydrated, language, server, theme]);
 
   return (
     <>
-    <InstallExtensionDialog
-      open={showInstallHint}
-      onClose={() => setShowInstallHint(false)}
-      onTryDirect={tryDirectRef.current || undefined}
-    />
-    <div>
+      <InstallExtensionDialog
+        open={showInstallHint}
+        onClose={() => setShowInstallHint(false)}
+        onTryDirect={tryDirectRef.current || undefined}
+      />
       <div className="w-screen h-screen">
         <div id="placeholder">
-          <iframe
-            className="w-0 h-0 hidden"
-            src={APP_ROOT + PRELOAD_HTML}
-          ></iframe>
+          <iframe className="hidden h-0 w-0" src={APP_ROOT + PRELOAD_HTML} />
         </div>
       </div>
-    </div>
     </>
   );
 }

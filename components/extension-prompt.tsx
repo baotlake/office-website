@@ -1,8 +1,6 @@
-"use client";
-
 import { useState, useEffect } from "react";
 import { X, Zap } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/components/i18n-provider";
 import { isExtensionAvailable, EXTENSION_STORE_URL } from "@/utils/extension";
 
 const STORAGE_KEY = "dismiss:get_ext";

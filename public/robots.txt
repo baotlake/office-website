@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /settings
+Disallow: /api/
+Sitemap: https://office.ziziyi.com/sitemap.xml

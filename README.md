@@ -10,7 +10,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-0.1.0-blue.svg" alt="Version">
-  <img src="https://img.shields.io/badge/framework-Next.js%2015-black.svg" alt="Framework">
+  <img src="https://img.shields.io/badge/framework-TanStack%20Start-black.svg" alt="Framework">
   <img src="https://img.shields.io/badge/license-AGPL%20v3-orange.svg" alt="License">
   <a href="https://office.ziziyi.com/">
     <img src="https://img.shields.io/badge/website-office.ziziyi.com-blue.svg" alt="Website">
@@ -43,14 +43,14 @@
 
 - **📂 Multi-Format Support**: Open and edit `.docx`, `.xlsx`, and `.pptx` files.
 - **🔒 Local-First**: Files are processed locally in your browser, ensuring data privacy.
-- **⚡ Fast & Responsive**: Built with Next.js 15+ and optimized for performance.
+- **⚡ Fast & Responsive**: Built with TanStack Start and optimized for performance.
 - **🛠️ Rich Tools**: Integrated with advanced editing capabilities.
 - **📦 Persistent Storage**: Uses IndexedDB for local file management.
 - **🌐 Cloud Integration**: Easy file selection via Uppy (Google Drive, Dropbox, OneDrive).
 
 ## 🛠️ Technology Stack
 
-- **Framework**: [Next.js](https://nextjs.org/)
+- **Framework**: [TanStack Start](https://tanstack.com/start)
 - **State Management**: [Zustand](https://github.com/pmndrs/zustand)
 - **UI Components**: [Radix UI](https://www.radix-ui.com/) & [Lucide Icons](https://lucide.dev/)
 - **Database**: [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API) (via `idb`)

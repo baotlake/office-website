@@ -79,7 +79,7 @@ export const OgImage = async ({
         {/* Top: logo + brand */}
         <div tw="flex items-center" style={{ display: "flex" }}>
           {logoBase64 ? (
-            <img src={logoBase64} width="52" height="52" style={{ borderRadius: "14px" }} />
+            <img src={logoBase64} width={52} height={52} style={{ borderRadius: "14px" }} />
           ) : (
             <div
               tw="flex items-center justify-center"
@@ -104,7 +104,7 @@ export const OgImage = async ({
         {/* Center: headline */}
         <div tw="flex flex-col" style={{ display: "flex", marginTop: "-20px" }}>
           <div
-            tw="text-white leading-none"
+            tw="text-white"
             style={{
               fontSize: "72px",
               fontWeight: 800,

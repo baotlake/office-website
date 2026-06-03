@@ -1,7 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import Image from "next/image";
+import { useNavigate } from "@tanstack/react-router";
 import {
   Search,
   Files,
@@ -10,9 +8,8 @@ import {
   Presentation,
   Loader2,
 } from "lucide-react";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/components/i18n-provider";
 import { cn } from "@/lib/utils";
-import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store";
 
 import type { Template } from "@/utils/templates";
@@ -31,7 +28,7 @@ export function TemplateView({
   const [loadingTemplate, setLoadingTemplate] = useState<string | null>(null);
 
   const templates = initialTemplates;
-  const router = useRouter();
+  const navigate = useNavigate();
   const server = useAppStore((state) => state.server);
 
   const handleTemplateClick = async (tpl: Template) => {
@@ -40,7 +37,7 @@ export function TemplateView({
     try {
       const url = `/files/${encodeURIComponent(tpl.filename)}`;
       await server.openUrl(url, { fileType: tpl.type, fileName: tpl.filename });
-      router.push("/editor");
+      await navigate({ to: "/editor" });
     } catch (err) {
       console.error("Failed to open template:", err);
     } finally {
@@ -164,9 +161,7 @@ export function TemplateView({
                 className="flex flex-col gap-4 group text-left focus:outline-none"
               >
                 <div className="aspect-video rounded-2xl border border-border bg-card group-hover:border-primary/50 group-hover:shadow-xl transition-all relative overflow-hidden flex flex-col items-center justify-center">
-                  <Image
-                    width={480}
-                    height={270}
+                  <img
                     src={`/files/${encodeURIComponent(tpl.preview)}`}
                     alt={tpl.name}
                     className="w-full min-h-full h-auto object-cover object-top group-hover:scale-110 transition-transform duration-700 ease-out"

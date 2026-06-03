@@ -1,10 +1,9 @@
-@import "tailwindcss";
+@import "tailwindcss" source("../..");
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* --primary: #b7472a; */
   --primary: hsl(12, 65%, 50%);
   --primary-foreground: oklch(0.985 0 0);
   --sidebar-bg: #ffffff;
@@ -137,6 +136,7 @@ body {
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
   }

@@ -1,11 +1,8 @@
+import type { ImageResponseOptions } from "@vercel/og";
 import { promises as fs } from "fs";
 import path from "path";
 
-type OgFonts = NonNullable<
-  NonNullable<
-    ConstructorParameters<typeof import("next/og").ImageResponse>[1]
-  >["fonts"]
->;
+type OgFonts = NonNullable<ImageResponseOptions["fonts"]>;
 type OgFont = OgFonts[number];
 type OgFontWeight = Exclude<OgFont["weight"], undefined>;
 

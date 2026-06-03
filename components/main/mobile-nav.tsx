@@ -1,7 +1,5 @@
-"use client";
-
-import Link from "next/link";
-import { useExtracted } from "next-intl";
+import { Link } from "@tanstack/react-router";
+import { useExtracted } from "@/components/i18n-provider";
 import { FolderOpen, Layout, Settings, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +39,7 @@ export function MobileNav({ pathname, className }: MobileNavProps) {
         return (
           <Link
             key={item.id}
-            href={item.href}
+            to={item.href}
             className={cn(
               "flex flex-col items-center justify-center gap-1.5 px-4 py-2 rounded-lg transition-colors min-w-[64px]",
               isActive
@@ -63,7 +61,7 @@ export function MobileNav({ pathname, className }: MobileNavProps) {
         );
       })}
       <Link
-        href="/about"
+        to="/about"
         className={cn(
           "flex flex-col items-center justify-center gap-1.5 px-4 py-2 rounded-lg transition-colors min-w-[64px]",
           pathname === "/about"

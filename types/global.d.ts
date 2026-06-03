@@ -6,9 +6,14 @@ interface DocEditorConstructor {
 }
 
 interface Window {
+  Module: Module;
   DocsAPI?: {
     DocEditor: DocEditorConstructor;
   };
+}
+
+interface WorkerGlobalScope {
+  Module: Module;
 }
 
 interface Module {

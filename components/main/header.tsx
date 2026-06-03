@@ -1,20 +1,16 @@
-"use client";
-
 import {
   FileText,
   Sheet,
   Presentation,
   FileType2,
-  Files,
 } from "lucide-react";
-import Image from "next/image";
+import { useNavigate } from "@tanstack/react-router";
 import { PropsWithChildren } from "react";
-import { useRouter } from "next/navigation";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/components/i18n-provider";
 import { cn } from "@/lib/utils";
 
 export function Header({ children }: PropsWithChildren<{ className?: string }>) {
-  const router = useRouter();
+  const navigate = useNavigate();
   const t = useExtracted();
   const quickActions = [
     {
@@ -47,7 +43,7 @@ export function Header({ children }: PropsWithChildren<{ className?: string }>) 
     <header className="h-16 flex items-center justify-between px-4 z-20 w-full shrink-0">
       <div className="flex items-center gap-3">
         <div className="flex items-center justify-center">
-          <Image width={40} height={40} src="/logo.svg" className="w-10 h-10" alt="ZIZIYI Office logo" />
+          <img src="/logo.svg" className="h-10 w-10" alt="ZIZIYI Office logo" />
         </div>
         <h1 className="text-xl font-extrabold tracking-normal text-foreground leading-5">
           {"ZIZIYI OFFICE"}
@@ -60,7 +56,7 @@ export function Header({ children }: PropsWithChildren<{ className?: string }>) 
         {quickActions.map((action) => (
           <button
             key={action.type}
-            onClick={() => router.push(`/editor?new=${action.type}`)}
+            onClick={() => navigate({ to: "/editor", search: { new: action.type } })}
             className={cn(
               "p-2 rounded-lg transition-all duration-200 flex items-center justify-center cursor-pointer",
               action.color,

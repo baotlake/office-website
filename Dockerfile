@@ -25,7 +25,7 @@ FROM onlyoffice/documentserver:${DS_VERSION} AS documentserver
 RUN documentserver-generate-allfonts.sh false
 
 # ============================================================
-# Stage 2: Next.js website builder
+# Stage 2: TanStack Start website builder
 # ============================================================
 FROM node:22-alpine AS builder
 
@@ -33,8 +33,8 @@ FROM node:22-alpine AS builder
 ARG DS_VERSION
 ARG HASH
 
-# Expose the versioned asset path to Next.js at build time.
-ENV NEXT_PUBLIC_APP_ROOT=/v${DS_VERSION}-${HASH}
+# Expose the versioned asset path to Vite at build time.
+ENV VITE_APP_ROOT=/v${DS_VERSION}-${HASH}
 
 WORKDIR /app
 
@@ -50,11 +50,11 @@ RUN pnpm install --frozen-lockfile
 # Copy the rest of the source code.
 COPY . .
 
-# Run the Next.js static export build.
+# Run the static TanStack Start production build.
 RUN pnpm build
 
 # ============================================================
-# Stage 3: Caddy production server
+# Stage 3: Static file server
 # ============================================================
 FROM caddy:2-alpine AS final
 
@@ -64,8 +64,9 @@ ARG HASH
 
 WORKDIR /srv
 
-# Copy the Next.js static export output.
-COPY --from=builder /app/out ./
+# Copy the prerendered static site output.
+COPY --from=builder /app/dist/client ./
+COPY Caddyfile /etc/caddy/Caddyfile
 
 # Copy OnlyOffice DocumentServer assets directly from the source stage
 # into the versioned directory — assets never pass through the builder,
@@ -80,7 +81,4 @@ COPY --from=documentserver /var/www/onlyoffice/documentserver/sdkjs-plugins ./v$
 RUN cp "./v${DS_VERSION}-${HASH}/web-apps/apps/api/documents/api.js.tpl" \
        "./v${DS_VERSION}-${HASH}/web-apps/apps/api/documents/api.js"
 
-# Copy Caddyfile.
-COPY Caddyfile /etc/caddy/Caddyfile
-
-EXPOSE 80 443
+EXPOSE 80

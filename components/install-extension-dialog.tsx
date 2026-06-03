@@ -1,8 +1,5 @@
-"use client";
-
 import { useState } from "react";
-import Image from "next/image";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/components/i18n-provider";
 import { EXTENSION_STORE_URL } from "@/utils/extension";
 
 interface InstallExtensionDialogProps {
@@ -40,13 +37,7 @@ export default function InstallExtensionDialog({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm">
       <div className="w-[400px] bg-popover rounded-2xl shadow-2xl ring-1 ring-foreground/10 overflow-hidden">
         <div className="px-8 pt-8 pb-4 flex flex-col items-center">
-          <Image
-            src="/logo.svg"
-            alt="ZIZIYI Office"
-            width={56}
-            height={56}
-            className="mb-4"
-          />
+          <img src="/logo.svg" alt="ZIZIYI Office" className="mb-4 h-14 w-14" />
           <h2 className="text-lg font-semibold text-foreground">
             {t("Extension Required")}
           </h2>

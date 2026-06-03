@@ -1,8 +1,5 @@
-"use client";
-
 import { useEffect, useRef } from "react";
-import { useRouter, usePathname } from "next/navigation";
-import { useExtracted } from "next-intl";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Header } from "@/components/main/header";
 import { Sidebar } from "@/components/main/sidebar";
 import { DragDropOverlay } from "@/components/drag-drop-overlay";
@@ -14,85 +11,72 @@ import { ExtensionPrompt } from "@/components/extension-prompt";
 import { isDarkTheme } from "@/utils/utils";
 import { APP_ROOT, PRELOAD_HTML } from "@/utils/editor/utils";
 
-export default function MainLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const t = useExtracted();
+export function MainLayout({ children }: { children: React.ReactNode }) {
+  const navigate = useNavigate();
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname,
+  });
   const { server, theme } = useAppStore();
   const preloadRef = useRef<HTMLDivElement>(null);
 
-  // Preload editor iframe when browser is idle
   useEffect(() => {
-    const idle = window.requestIdleCallback || ((cb: () => void) => setTimeout(cb, 2000));
+    const idle =
+      window.requestIdleCallback || ((cb: () => void) => window.setTimeout(cb, 2000));
     const id = idle(() => {
       if (!preloadRef.current) return;
       const iframe = document.createElement("iframe");
       iframe.src = APP_ROOT + PRELOAD_HTML;
-      iframe.className = "w-0 h-0 hidden absolute -z-10";
+      iframe.className = "absolute -z-10 hidden h-0 w-0";
       preloadRef.current.appendChild(iframe);
     });
     return () => {
-      (window.cancelIdleCallback || clearTimeout)(id);
+      (window.cancelIdleCallback || window.clearTimeout)(id as never);
     };
   }, []);
 
   useEffect(() => {
-    const isDark = isDarkTheme(theme);
-    if (isDark) {
-      document.documentElement.classList.add("dark");
-    } else {
-      document.documentElement.classList.remove("dark");
-    }
+    document.documentElement.classList.toggle("dark", isDarkTheme(theme));
   }, [theme]);
 
   return (
     <div
       className={cn(
-        "flex flex-col h-screen overflow-hidden font-sans transition-colors duration-500 relative",
-        "bg-muted text-slate-900 dark:bg-[#0b0b0b] dark:text-white",
+        "relative flex h-screen flex-col overflow-hidden font-sans text-slate-900 transition-colors duration-500 dark:bg-[#0b0b0b] dark:text-white",
+        "bg-muted",
       )}
     >
-      {/* Background Decorative Elements for Dark Mode */}
-      <div className="hidden dark:block absolute inset-0 overflow-hidden pointer-events-none z-0">
-        <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-primary/8 rounded-full blur-[120px]"></div>
-        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-primary/6 rounded-full blur-[100px]"></div>
-        <div className="absolute top-[20%] right-[10%] w-[30%] h-[30%] bg-primary/3 rounded-full blur-[100px]"></div>
+      <div className="pointer-events-none absolute inset-0 z-0 hidden overflow-hidden dark:block">
+        <div className="absolute top-[-10%] left-[-10%] h-[50%] w-[50%] rounded-full bg-primary/8 blur-[120px]" />
+        <div className="absolute right-[-10%] bottom-[-10%] h-[50%] w-[50%] rounded-full bg-primary/6 blur-[100px]" />
+        <div className="absolute top-[20%] right-[10%] h-[30%] w-[30%] rounded-full bg-primary/3 blur-[100px]" />
       </div>
 
-      <Header></Header>
-      <div className="flex flex-1 overflow-hidden flex-col md:flex-row relative z-10">
+      <Header />
+      <div className="relative z-10 flex flex-1 flex-col overflow-hidden md:flex-row">
         <div className="hidden md:flex">
           <Sidebar pathname={pathname} />
         </div>
-
-        {/* Main Content Area as a Card */}
         <main
           className={cn(
-            "flex-1 md:mb-3 rounded-none md:rounded-2xl overflow-hidden flex flex-col transition-colors duration-500 shadow-none md:shadow-xl relative",
-            "backdrop-blur-3xl bg-white dark:bg-[#141414]/60  dark:md:border dark:md:border-white/10",
+            "relative flex flex-1 flex-col overflow-hidden rounded-none shadow-none transition-colors duration-500 md:mb-3 md:rounded-2xl md:shadow-xl",
+            "bg-white backdrop-blur-3xl dark:bg-[#141414]/60 dark:md:border dark:md:border-white/10",
           )}
         >
-          <div className="flex-1 overflow-y-auto custom-scrollbar">
-            <div className="p-4 md:p-8 max-w-6xl mx-auto w-full pb-24 md:pb-8">
+          <div className="custom-scrollbar flex-1 overflow-y-auto">
+            <div className="mx-auto w-full max-w-6xl p-4 pb-24 md:p-8 md:pb-8">
               {children}
             </div>
           </div>
         </main>
-        <div className="hidden md:block w-3"></div>
+        <div className="hidden w-3 md:block" />
       </div>
 
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50">
+      <div className="fixed right-0 bottom-0 left-0 z-50 md:hidden">
         <MobileNav pathname={pathname} />
       </div>
 
-      {/* First-visit extension install prompt */}
       <ExtensionPrompt />
 
-      {/* Global Drag and Drop Overlay */}
       <DragDropOverlay
         onFileDrop={async (file, handle) => {
           if (handle) {
@@ -103,11 +87,11 @@ export default function MainLayout({
             }
           }
           await server.open(file);
-          router.push("/editor");
+          await navigate({ to: "/editor" });
         }}
       />
 
-      <style jsx global>{`
+      <style>{`
         .scrollbar-hide::-webkit-scrollbar {
           display: none;
         }

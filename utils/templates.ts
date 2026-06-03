@@ -1,4 +1,4 @@
-import templatesData from "@/public/files/templates.json";
+import templatesData from "@/data/templates.json";
 
 export interface Template {
   name: string;

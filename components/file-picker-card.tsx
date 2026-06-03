@@ -1,8 +1,6 @@
-"use client";
-
 import { Upload, FileText, FolderOpen, Download } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/components/i18n-provider";
 
 interface FilePickerCardProps {
   onFileSelect?: (file: File) => void;

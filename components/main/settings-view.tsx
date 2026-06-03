@@ -1,5 +1,3 @@
-"use client";
-
 import { useAppStore } from "@/store";
 import {
   Globe,
@@ -11,7 +9,7 @@ import {
   ShieldOff,
 } from "lucide-react";
 import * as Illustration from "@/components/svg";
-import { useExtracted } from "next-intl";
+import { useExtracted } from "@/components/i18n-provider";
 import { cn } from "@/lib/utils";
 import { languages, LocaleName, LocaleExtend, Language } from "@ziziyi/utils";
 import {

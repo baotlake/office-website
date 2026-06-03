@@ -1,5 +1,3 @@
-"use client";
-
 import { openDB, DBSchema, IDBPDatabase } from "idb";
 
 // Recent file record structure for UI display

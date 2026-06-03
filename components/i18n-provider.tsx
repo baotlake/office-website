@@ -1,67 +1,84 @@
-"use client";
-
-import { NextIntlClientProvider, AbstractIntlMessages } from "next-intl";
-import { useEffect, useState, ReactNode } from "react";
+import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import enMessages from "@/messages/en.json";
 import { useResolvedLanguage } from "@/store";
 import { Locale } from "@ziziyi/utils";
-import { getTimeZone } from "@/i18n/config";
 
-// Cache for loaded messages
-const messagesCache: Partial<Record<Locale, AbstractIntlMessages>> = {};
+type Messages = Record<string, string>;
+type TranslationInput = string | { id?: string; message?: string };
+type TranslationValues = Record<string, string | number>;
+type Translate = (input: TranslationInput, values?: TranslationValues) => string;
 
-// Load messages for a locale (with fallback to English)
-async function loadMessages(locale: Locale): Promise<AbstractIntlMessages> {
+const messagesCache: Partial<Record<Locale, Messages>> = {
+  [Locale.EN]: enMessages as Messages,
+};
+const messageModules = import.meta.glob("../messages/*.json");
+const baseMessages = enMessages as Messages;
+const baseKeyByMessage = new Map(
+  Object.entries(baseMessages).map(([key, value]) => [value, key]),
+);
+
+const I18nContext = createContext<Translate>(() => "");
+
+async function loadMessages(locale: Locale): Promise<Messages> {
   if (messagesCache[locale]) {
     return messagesCache[locale]!;
   }
 
   try {
-    const messages = (await import(`@/messages/${locale}.json`)).default;
+    const loader = messageModules[`../messages/${locale}.json`];
+    if (!loader) {
+      throw new Error(`Missing locale messages for ${locale}`);
+    }
+    const messages = ((await loader()) as { default: Messages }).default;
     messagesCache[locale] = messages;
     return messages;
   } catch {
-    // Fallback to English if locale file doesn't exist
     if (locale !== Locale.EN) {
-      console.warn(
-        `Messages for locale "${locale}" not found, falling back to English`,
-      );
       return loadMessages(Locale.EN);
     }
-    // Return empty object if even English fails
-    return {};
+    return baseMessages;
   }
+}
+
+function interpolate(message: string, values?: TranslationValues) {
+  if (!values) return message;
+  return message.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? `{${key}}`));
+}
+
+function createTranslator(messages: Messages): Translate {
+  return (input, values) => {
+    const fallbackText =
+      typeof input === "string" ? input : input.message || input.id || "";
+    const explicitId = typeof input === "string" ? undefined : input.id;
+    const baseKey =
+      (explicitId && (messages[explicitId] ? explicitId : undefined)) ||
+      (explicitId && baseMessages[explicitId] ? explicitId : undefined) ||
+      baseKeyByMessage.get(fallbackText);
+    const translated = (baseKey && messages[baseKey]) || fallbackText;
+    return interpolate(translated, values);
+  };
 }
 
 interface I18nProviderProps {
   children: ReactNode;
-  initialMessages: AbstractIntlMessages;
+  initialMessages: Messages;
 }
 
-/**
- * Client-side i18n provider that switches language based on store setting.
- * Dynamically loads message files when language changes.
- */
 export function I18nProvider({ children, initialMessages }: I18nProviderProps) {
   const locale = useResolvedLanguage();
-  const [messages, setMessages] =
-    useState<AbstractIntlMessages>(initialMessages);
-  const [currentLocale, setCurrentLocale] = useState<Locale>(Locale.EN);
+  const [messages, setMessages] = useState<Messages>(initialMessages);
 
   useEffect(() => {
-    // Load messages when locale changes
     loadMessages(locale).then((loadedMessages) => {
       setMessages(loadedMessages);
-      setCurrentLocale(locale);
     });
   }, [locale]);
 
-  return (
-    <NextIntlClientProvider
-      locale={currentLocale}
-      messages={messages}
-      timeZone={getTimeZone(currentLocale)}
-    >
-      {children}
-    </NextIntlClientProvider>
-  );
+  const translate = useMemo(() => createTranslator(messages), [messages]);
+
+  return <I18nContext.Provider value={translate}>{children}</I18nContext.Provider>;
+}
+
+export function useExtracted(): Translate {
+  return useContext(I18nContext);
 }
