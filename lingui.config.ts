@@ -12,7 +12,7 @@ export default defineConfig({
   catalogs: [
     {
       path: "locales/{locale}",
-      include: ["components/", "src", "store", "utils"],
+      include: ["src"],
       exclude: ["**/*.gen.ts", "dist", "node_modules"],
     },
   ],

@@ -3,6 +3,8 @@ import { MainLayout } from "@/components/main/main-layout";
 import { TemplateView } from "@/components/main/template-view";
 import { getTemplates } from "@/utils/templates";
 
+const ogImageUrl = "https://office.ziziyi.com/og.png";
+
 export const Route = createFileRoute("/template")({
   head: () => ({
     meta: [
@@ -32,7 +34,7 @@ export const Route = createFileRoute("/template")({
       { property: "og:url", content: "https://office.ziziyi.com/template" },
       {
         property: "og:image",
-        content: "https://office.ziziyi.com/template/opengraph-image.png",
+        content: ogImageUrl,
       },
       { name: "twitter:card", content: "summary_large_image" },
       {
@@ -46,7 +48,7 @@ export const Route = createFileRoute("/template")({
       },
       {
         name: "twitter:image",
-        content: "https://office.ziziyi.com/template/opengraph-image.png",
+        content: ogImageUrl,
       },
       { name: "robots", content: "index, follow" },
     ],

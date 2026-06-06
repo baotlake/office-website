@@ -16,13 +16,24 @@
     "types": ["vite/client"],
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": [
-    "**/*.ts",
-    "**/*.tsx",
-    "**/*.mts"
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "*.ts",
+    "*.mts"
   ],
-  "exclude": ["node_modules", "public", "out", ".output", ".vinxi"]
+  "exclude": [
+    "node_modules",
+    "public",
+    "dist",
+    "out",
+    ".next",
+    ".output",
+    ".tanstack",
+    ".vinxi",
+    ".wrangler"
+  ]
 }

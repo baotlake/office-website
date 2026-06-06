@@ -3,7 +3,7 @@ import { I18nProvider as LinguiProvider } from "@lingui/react";
 import { ReactNode, useEffect, useState } from "react";
 import { useResolvedLanguage } from "@/store";
 import { Locale } from "@ziziyi/utils";
-import { messages as defaultMessages } from "../locales/en.json?lingui";
+import { messages as defaultMessages } from "../../locales/en.json?lingui";
 
 type LinguiCatalog = {
   messages: Messages;
@@ -14,10 +14,13 @@ type CatalogModule =
   | Messages
   | { default: Messages };
 
-const catalogs = import.meta.glob(["../locales/*.json", "!../locales/en.json"], {
-  query: "?lingui",
-  eager: false,
-});
+const catalogs = import.meta.glob(
+  ["../../locales/*.json", "!../../locales/en.json"],
+  {
+    query: "?lingui",
+    eager: false,
+  },
+);
 
 i18n.load(Locale.EN, defaultMessages);
 i18n.activate(Locale.EN);
@@ -27,7 +30,7 @@ async function loadCatalog(locale: Locale): Promise<LinguiCatalog> {
     return { messages: defaultMessages };
   }
 
-  const loader = catalogs[`../locales/${locale}.json`];
+  const loader = catalogs[`../../locales/${locale}.json`];
 
   if (!loader) {
     return loadCatalog(Locale.EN);

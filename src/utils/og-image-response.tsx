@@ -25,10 +25,7 @@ export const ogImageRoutes: OgImageRoute[] = [
     outputPath: "og.png",
   },
   {
-    outputPath: "opengraph-image.png",
-  },
-  {
-    outputPath: "template/opengraph-image.png",
+    outputPath: "template/og.png",
     title: "Free Office Templates",
     subtitle: "Word | Excel | PowerPoint - Ready to use",
   },

@@ -9,7 +9,7 @@ import { ArrowLeft, FileQuestion } from "lucide-react";
 import { I18nProvider } from "@/components/i18n-provider";
 import { MainLayout } from "@/components/main/main-layout";
 import { ProgressProvider } from "@/components/progress-provider";
-import stylesheet from "@/src/styles/app.css?url";
+import stylesheet from "@/styles/app.css?url";
 
 const jsonLd = {
   "@context": "https://schema.org",

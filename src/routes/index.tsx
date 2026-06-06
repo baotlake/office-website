@@ -4,6 +4,8 @@ import { MainLayout } from "@/components/main/main-layout";
 import { getRecommendedTemplates } from "@/utils/templates";
 import { t } from "@lingui/core/macro";
 
+const ogImageUrl = "https://office.ziziyi.com/og.png";
+
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -35,7 +37,7 @@ export const Route = createFileRoute("/")({
       { property: "og:locale", content: "en_US" },
       {
         property: "og:image",
-        content: "https://office.ziziyi.com/opengraph-image.png",
+        content: ogImageUrl,
       },
       { name: "twitter:card", content: "summary_large_image" },
       {
@@ -49,7 +51,7 @@ export const Route = createFileRoute("/")({
       },
       {
         name: "twitter:image",
-        content: "https://office.ziziyi.com/opengraph-image.png",
+        content: ogImageUrl,
       },
       { name: "robots", content: "index, follow" },
     ],

@@ -15,7 +15,7 @@
     "build": "vite build",
     "start": "vite preview --config vite.static.config.ts --host 0.0.0.0 --port 3000 --outDir dist/client",
     "lint": "tsc --noEmit",
-    "svgr": "npx @svgr/cli --out-dir components/svg --typescript -- public/svg"
+    "svgr": "npx @svgr/cli --out-dir src/components/svg --typescript -- public/svg"
   },
   "dependencies": {
     "@lingui/core": "^6.2.0",
