@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useExtracted } from "@/components/i18n-provider";
+import { useLingui } from "@lingui/react/macro";
 import { EXTENSION_STORE_URL } from "@/utils/extension";
 
 interface InstallExtensionDialogProps {
@@ -13,7 +13,7 @@ export default function InstallExtensionDialog({
   onClose,
   onTryDirect,
 }: InstallExtensionDialogProps) {
-  const t = useExtracted();
+  const { t } = useLingui();
   const [directError, setDirectError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -39,10 +39,10 @@ export default function InstallExtensionDialog({
         <div className="px-8 pt-8 pb-4 flex flex-col items-center">
           <img src="/logo.svg" alt="ZIZIYI Office" className="mb-4 h-14 w-14" />
           <h2 className="text-lg font-semibold text-foreground">
-            {t("Extension Required")}
+            {t`Extension Required`}
           </h2>
           <p className="text-sm text-muted-foreground mt-1 text-center leading-relaxed">
-            {t("The browser extension is required to open this file. It enables local file access and cross-origin fetching.")}
+            {t`The browser extension is required to open this file. It enables local file access and cross-origin fetching.`}
           </p>
         </div>
 
@@ -53,7 +53,7 @@ export default function InstallExtensionDialog({
             rel="noopener noreferrer"
             className="flex items-center justify-center w-full px-4 py-2.5 bg-primary text-primary-foreground rounded-lg hover:bg-primary/90 transition-colors text-sm font-medium"
           >
-            {t("Install Extension")}
+            {t`Install Extension`}
           </a>
           <button
             onClick={() => {
@@ -62,7 +62,7 @@ export default function InstallExtensionDialog({
             }}
             className="w-full px-4 py-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
           >
-            {t("Back to Home")}
+            {t`Back to Home`}
           </button>
         </div>
 
@@ -73,7 +73,7 @@ export default function InstallExtensionDialog({
               disabled={loading}
               className="text-xs text-muted-foreground hover:text-foreground transition-colors mx-auto block disabled:opacity-50"
             >
-              {loading ? t("Loading...") : t("Try opening without extension")}
+              {loading ? t`Loading...` : t`Try opening without extension`}
             </button>
             {directError && (
               <p className="text-xs text-red-500 text-center mt-2">

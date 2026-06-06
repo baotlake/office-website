@@ -6,7 +6,6 @@ import {
   createRootRoute,
 } from "@tanstack/react-router";
 import { ArrowLeft, FileQuestion } from "lucide-react";
-import enMessages from "@/messages/en.json";
 import { I18nProvider } from "@/components/i18n-provider";
 import { MainLayout } from "@/components/main/main-layout";
 import { ProgressProvider } from "@/components/progress-provider";
@@ -116,7 +115,7 @@ gtag('config', 'G-EFLBPT6TS8');
       </head>
       <body>
         <ProgressProvider>
-          <I18nProvider initialMessages={enMessages}>
+          <I18nProvider>
             <Outlet />
           </I18nProvider>
         </ProgressProvider>

@@ -6,7 +6,7 @@ import {
   Info,
   Settings,
 } from "lucide-react";
-import { useExtracted } from "@/components/i18n-provider";
+import { useLingui } from "@lingui/react/macro";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { isExtensionAvailable, EXTENSION_STORE_URL } from "@/utils/extension";
@@ -22,7 +22,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({ pathname }: SidebarProps) {
-  const t = useExtracted();
+  const { t } = useLingui();
   const [hasExtension, setHasExtension] = useState(true); // default true to avoid flash
 
   useEffect(() => {
@@ -36,22 +36,22 @@ export function Sidebar({ pathname }: SidebarProps) {
   const newDocTypes = [
     {
       type: "docx",
-      label: t({ id: "Document", message: "Document" }),
+      label: t`Document`,
     },
     {
       type: "xlsx",
-      label: t({ id: "Spreadsheet", message: "Spreadsheet" }),
+      label: t`Spreadsheet`,
     },
     {
       type: "pptx",
-      label: t({ id: "Presentation", message: "Presentation" }),
+      label: t`Presentation`,
     },
-    { type: "pdf", label: t({ id: "PDF", message: "PDF" }) },
+    { type: "pdf", label: t`PDF` },
   ];
 
   const sidebarItems = [
-    { id: "open", label: t("Open"), icon: FolderOpen, href: "/" },
-    { id: "template", label: t("Template"), icon: Layout, href: "/template" },
+    { id: "open", label: t`Open`, icon: FolderOpen, href: "/" },
+    { id: "template", label: t`Template`, icon: Layout, href: "/template" },
   ];
 
   return (
@@ -64,7 +64,7 @@ export function Sidebar({ pathname }: SidebarProps) {
           <PopoverTrigger asChild>
             <button className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium text-sm shadow-md hover:bg-primary/90 hover:shadow-lg transition-all active:scale-[0.98]">
               <Plus className="w-5 h-5" />
-              {t("New")}
+              {t`New`}
             </button>
           </PopoverTrigger>
           <PopoverContent
@@ -144,14 +144,14 @@ export function Sidebar({ pathname }: SidebarProps) {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-foreground">
-                    {t("Get Extension")}
+                    {t`Get Extension`}
                   </span>
                   <span className="rounded-full bg-background/80 px-2 py-0.5 text-[10px] font-medium text-primary ring-1 ring-primary/10">
                     Chrome
                   </span>
                 </div>
                 <p className="mt-1 text-[12px] leading-relaxed text-text-secondary">
-                  {t("Make your browser an Office app")}
+                  {t`Make your browser an Office app`}
                 </p>
               </div>
             </div>
@@ -172,7 +172,7 @@ export function Sidebar({ pathname }: SidebarProps) {
               pathname === "/settings" ? "text-primary" : "text-text-secondary",
             )}
           />
-          {t("Settings")}
+          {t`Settings`}
         </Link>
 
         <Link
@@ -190,7 +190,7 @@ export function Sidebar({ pathname }: SidebarProps) {
               pathname === "/about" ? "text-primary" : "text-text-secondary",
             )}
           />
-          {t("About")}
+          {t`About`}
         </Link>
       </div>
     </aside>

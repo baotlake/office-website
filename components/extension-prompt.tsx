@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import { X, Zap } from "lucide-react";
-import { useExtracted } from "@/components/i18n-provider";
+import { useLingui } from "@lingui/react/macro";
 import { isExtensionAvailable, EXTENSION_STORE_URL } from "@/utils/extension";
 
 const STORAGE_KEY = "dismiss:get_ext";
 
 export function ExtensionPrompt() {
-  const t = useExtracted();
+  const { t } = useLingui();
   const [show, setShow] = useState(false);
 
   useEffect(() => {
@@ -34,7 +34,7 @@ export function ExtensionPrompt() {
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-2">
               <p className="text-sm font-semibold text-foreground leading-snug">
-                {t("Make your browser an Office app")}
+                {t`Make your browser an Office app`}
               </p>
               <button
                 onClick={dismiss}
@@ -44,7 +44,7 @@ export function ExtensionPrompt() {
               </button>
             </div>
             <p className="text-[13px] text-muted-foreground mt-1 leading-relaxed">
-              {t("Documents you download or drag in will open for editing automatically — no extra steps.")}
+              {t`Documents you download or drag in will open for editing automatically — no extra steps.`}
             </p>
             <div className="flex items-center gap-3 mt-3">
               <a
@@ -54,13 +54,13 @@ export function ExtensionPrompt() {
                 onClick={dismiss}
                 className="px-3.5 py-1.5 bg-primary text-primary-foreground rounded-md text-xs font-medium hover:bg-primary/90 transition-colors"
               >
-                {t("Get the Extension")}
+                {t`Get the Extension`}
               </a>
               <button
                 onClick={dismiss}
                 className="text-xs text-muted-foreground hover:text-foreground transition-colors"
               >
-                {t("Later")}
+                {t`Later`}
               </button>
             </div>
           </div>

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useExtracted } from "@/components/i18n-provider";
+import { useLingui } from "@lingui/react/macro";
 import { FolderOpen, Layout, Settings, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -9,19 +9,19 @@ interface MobileNavProps {
 }
 
 export function MobileNav({ pathname, className }: MobileNavProps) {
-  const t = useExtracted();
+  const { t } = useLingui();
 
   const navItems = [
-    { id: "open", label: t("Open"), icon: FolderOpen, href: "/" },
+    { id: "open", label: t`Open`, icon: FolderOpen, href: "/" },
     {
       id: "template",
-      label: t("Template"),
+      label: t`Template`,
       icon: Layout,
       href: "/template",
     },
     {
       id: "settings",
-      label: t("Settings"),
+      label: t`Settings`,
       icon: Settings,
       href: "/settings",
     },
@@ -77,7 +77,7 @@ export function MobileNav({ pathname, className }: MobileNavProps) {
           strokeWidth={2}
         />
         <span className="text-[10px] font-medium leading-none">
-          {t("About")}
+          {t`About`}
         </span>
       </Link>
     </div>

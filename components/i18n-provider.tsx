@@ -1,84 +1,104 @@
-import { createContext, ReactNode, useContext, useEffect, useMemo, useState } from "react";
-import enMessages from "@/messages/en.json";
+import { Messages, i18n } from "@lingui/core";
+import { I18nProvider as LinguiProvider } from "@lingui/react";
+import { ReactNode, useEffect, useState } from "react";
 import { useResolvedLanguage } from "@/store";
 import { Locale } from "@ziziyi/utils";
+import { messages as defaultMessages } from "../locales/en.json?lingui";
 
-type Messages = Record<string, string>;
-type TranslationInput = string | { id?: string; message?: string };
-type TranslationValues = Record<string, string | number>;
-type Translate = (input: TranslationInput, values?: TranslationValues) => string;
-
-const messagesCache: Partial<Record<Locale, Messages>> = {
-  [Locale.EN]: enMessages as Messages,
+type LinguiCatalog = {
+  messages: Messages;
 };
-const messageModules = import.meta.glob("../messages/*.json");
-const baseMessages = enMessages as Messages;
-const baseKeyByMessage = new Map(
-  Object.entries(baseMessages).map(([key, value]) => [value, key]),
-);
 
-const I18nContext = createContext<Translate>(() => "");
+type CatalogModule =
+  | LinguiCatalog
+  | Messages
+  | { default: Messages };
 
-async function loadMessages(locale: Locale): Promise<Messages> {
-  if (messagesCache[locale]) {
-    return messagesCache[locale]!;
+const catalogs = import.meta.glob(["../locales/*.json", "!../locales/en.json"], {
+  query: "?lingui",
+  eager: false,
+});
+
+i18n.load(Locale.EN, defaultMessages);
+i18n.activate(Locale.EN);
+
+async function loadCatalog(locale: Locale): Promise<LinguiCatalog> {
+  if (locale === Locale.EN) {
+    return { messages: defaultMessages };
   }
 
-  try {
-    const loader = messageModules[`../messages/${locale}.json`];
-    if (!loader) {
-      throw new Error(`Missing locale messages for ${locale}`);
-    }
-    const messages = ((await loader()) as { default: Messages }).default;
-    messagesCache[locale] = messages;
-    return messages;
-  } catch {
-    if (locale !== Locale.EN) {
-      return loadMessages(Locale.EN);
-    }
-    return baseMessages;
+  const loader = catalogs[`../locales/${locale}.json`];
+
+  if (!loader) {
+    return loadCatalog(Locale.EN);
   }
+
+  const catalog = (await loader()) as CatalogModule;
+
+  if (hasMessages(catalog)) {
+    return { messages: catalog.messages };
+  }
+
+  if (hasDefaultMessages(catalog)) {
+    return { messages: catalog.default };
+  }
+
+  return { messages: catalog };
 }
 
-function interpolate(message: string, values?: TranslationValues) {
-  if (!values) return message;
-  return message.replace(/\{(\w+)\}/g, (_, key) => String(values[key] ?? `{${key}}`));
+function hasMessages(catalog: CatalogModule): catalog is LinguiCatalog {
+  return (
+    typeof catalog === "object" &&
+    catalog !== null &&
+    "messages" in catalog &&
+    typeof catalog.messages === "object" &&
+    catalog.messages !== null
+  );
 }
 
-function createTranslator(messages: Messages): Translate {
-  return (input, values) => {
-    const fallbackText =
-      typeof input === "string" ? input : input.message || input.id || "";
-    const explicitId = typeof input === "string" ? undefined : input.id;
-    const baseKey =
-      (explicitId && (messages[explicitId] ? explicitId : undefined)) ||
-      (explicitId && baseMessages[explicitId] ? explicitId : undefined) ||
-      baseKeyByMessage.get(fallbackText);
-    const translated = (baseKey && messages[baseKey]) || fallbackText;
-    return interpolate(translated, values);
-  };
+function hasDefaultMessages(
+  catalog: CatalogModule,
+): catalog is { default: Messages } {
+  return (
+    typeof catalog === "object" &&
+    catalog !== null &&
+    "default" in catalog &&
+    typeof catalog.default === "object" &&
+    catalog.default !== null
+  );
 }
 
-interface I18nProviderProps {
-  children: ReactNode;
-  initialMessages: Messages;
-}
-
-export function I18nProvider({ children, initialMessages }: I18nProviderProps) {
+export function I18nProvider({ children }: { children: ReactNode }) {
   const locale = useResolvedLanguage();
-  const [messages, setMessages] = useState<Messages>(initialMessages);
 
   useEffect(() => {
-    loadMessages(locale).then((loadedMessages) => {
-      setMessages(loadedMessages);
+    let cancelled = false;
+
+    loadCatalog(locale).then(({ messages }) => {
+      if (cancelled) return;
+      i18n.load(locale, messages);
+      i18n.activate(locale);
+      document.documentElement.lang = locale;
     });
+
+    return () => {
+      cancelled = true;
+    };
   }, [locale]);
 
-  const translate = useMemo(() => createTranslator(messages), [messages]);
-
-  return <I18nContext.Provider value={translate}>{children}</I18nContext.Provider>;
+  return <LinguiProvider i18n={i18n}>{children}</LinguiProvider>;
 }
 
-export function useExtracted(): Translate {
-  return useContext(I18nContext);
+// Temporary compatibility hook during call site migration
+export function useExtracted() {
+  return (input: any, values?: Record<string, any>) => {
+    let message =
+      typeof input === "string" ? input : input.message || input.id || "";
+    if (values) {
+      Object.entries(values).forEach(([k, v]) => {
+        message = message.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
+      });
+    }
+    return message;
+  };
 }

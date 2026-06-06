@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { useExtracted } from "@/components/i18n-provider";
+import { Trans, useLingui } from "@lingui/react/macro";
 
 interface DragDropOverlayProps {
   onFileDrop: (file: File, handle?: FileSystemFileHandle) => void;
 }
 
 export function DragDropOverlay({ onFileDrop }: DragDropOverlayProps) {
-  const t = useExtracted();
+  const { t } = useLingui();
   const [isDragging, setIsDragging] = useState(false);
   const dragCounter = useRef(0);
 
@@ -120,10 +120,10 @@ export function DragDropOverlay({ onFileDrop }: DragDropOverlayProps) {
           </div>
           <div className="text-center">
             <h3 className="text-5xl font-bold text-white mb-4 drop-shadow-lg">
-              {t("Drop to Open")}
+              <Trans>Drop to Open</Trans>
             </h3>
             <p className="text-2xl text-white/90 drop-shadow">
-              {t("Word, Excel, PowerPoint & more")}
+              {t`Word, Excel, PowerPoint & more`}
             </p>
           </div>
         </div>

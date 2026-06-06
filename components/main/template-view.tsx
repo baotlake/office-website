@@ -8,7 +8,7 @@ import {
   Presentation,
   Loader2,
 } from "lucide-react";
-import { useExtracted } from "@/components/i18n-provider";
+import { useLingui } from "@lingui/react/macro";
 import { cn } from "@/lib/utils";
 import { useAppStore } from "@/store";
 
@@ -20,8 +20,8 @@ export function TemplateView({
 }: {
   initialTemplates: Template[];
 }) {
-  const t = useExtracted();
-  usePageTitle(t("Free Office Templates — Word, Excel & PowerPoint | ZIZIYI Office"));
+  const { t } = useLingui();
+  usePageTitle(t`Free Office Templates — Word, Excel & PowerPoint | ZIZIYI Office`);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeType, setActiveType] = useState("All");
   const [activeCategory, setActiveCategory] = useState("All");
@@ -46,10 +46,10 @@ export function TemplateView({
   };
 
   const types = [
-    { name: t("All"), icon: Files, key: "All" },
-    { name: t("Word"), icon: FileText, key: "Word" },
-    { name: t("Excel"), icon: Table, key: "Excel" },
-    { name: t("PowerPoint"), icon: Presentation, key: "PowerPoint" },
+    { name: t`All`, icon: Files, key: "All" },
+    { name: t`Word`, icon: FileText, key: "Word" },
+    { name: t`Excel`, icon: Table, key: "Excel" },
+    { name: t`PowerPoint`, icon: Presentation, key: "PowerPoint" },
   ];
 
   const categories = [
@@ -89,10 +89,10 @@ export function TemplateView({
       <section className="flex flex-col items-center">
         <div className="flex flex-col gap-2 mb-8 text-center max-w-2xl mx-auto">
           <h2 className="text-3xl font-bold tracking-tight">
-            {t("Template Library")}
+            {t`Template Library`}
           </h2>
           <p className="text-text-secondary">
-            {t("Professional designs tailored for your productivity needs.")}
+            {t`Professional designs tailored for your productivity needs.`}
           </p>
         </div>
 
@@ -101,9 +101,7 @@ export function TemplateView({
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-text-secondary" />
           <input
             type="text"
-            placeholder={t(
-              "Search for templates (e.g. 'Resume', 'Report', 'Pitch')...",
-            )}
+            placeholder={t`Search for templates (e.g. 'Resume', 'Report', 'Pitch')...`}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-12 pr-6 py-4 bg-card border border-border rounded-2xl shadow-sm focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all text-base"
@@ -144,7 +142,7 @@ export function TemplateView({
                     : "bg-card border-border text-text-secondary hover:border-foreground hover:text-foreground",
                 )}
               >
-                {cat === "All" ? t("All") : cat}
+                {cat === "All" ? t`All` : cat}
               </button>
             ))}
           </div>
@@ -187,7 +185,7 @@ export function TemplateView({
                   <div className="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
                   <div className="absolute bottom-4 left-4 right-4 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
                     <span className="text-white text-xs font-bold px-3 py-1.5 bg-primary rounded-lg shadow-lg">
-                      {t("Use Template")}
+                      {t`Use Template`}
                     </span>
                   </div>
                 </div>
@@ -219,7 +217,7 @@ export function TemplateView({
                 <Search className="w-8 h-8 text-text-secondary" />
               </div>
               <p className="text-text-secondary font-medium">
-                {t("No templates found matching your criteria.")}
+                {t`No templates found matching your criteria.`}
               </p>
               <button
                 onClick={() => {
@@ -229,7 +227,7 @@ export function TemplateView({
                 }}
                 className="text-primary text-sm font-bold hover:underline"
               >
-                {t("Clear all filters")}
+                {t`Clear all filters`}
               </button>
             </div>
           )}

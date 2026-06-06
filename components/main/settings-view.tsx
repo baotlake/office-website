@@ -9,7 +9,7 @@ import {
   ShieldOff,
 } from "lucide-react";
 import * as Illustration from "@/components/svg";
-import { useExtracted } from "@/components/i18n-provider";
+import { useLingui } from "@lingui/react/macro";
 import { cn } from "@/lib/utils";
 import { languages, LocaleName, LocaleExtend, Language } from "@ziziyi/utils";
 import {
@@ -40,8 +40,8 @@ const sortedLanguages = [
 ];
 
 export function SettingsView() {
-  const t = useExtracted();
-  usePageTitle(t("Settings — ZIZIYI Office"));
+  const { t } = useLingui();
+  usePageTitle(t`Settings — ZIZIYI Office`);
   const { language, theme, plugins, setState } = useAppStore();
 
   const themes: {
@@ -51,33 +51,33 @@ export function SettingsView() {
   }[] = [
     {
       id: "theme-white",
-      label: t("Modern Light"),
+      label: t`Modern Light`,
       Illustration: Illustration.ModernLight,
     },
     {
       id: "theme-light",
-      label: t("Light"),
+      label: t`Light`,
       Illustration: Illustration.Light,
     },
 
     {
       id: "theme-classic-light",
-      label: t("Classic Light"),
+      label: t`Classic Light`,
       Illustration: Illustration.ClassicLight,
     },
     {
       id: "theme-night",
-      label: t("Modern Dark"),
+      label: t`Modern Dark`,
       Illustration: Illustration.ModernDark,
     },
     {
       id: "theme-dark",
-      label: t("Dark"),
+      label: t`Dark`,
       Illustration: Illustration.Dark,
     },
     {
       id: "theme-contrast-dark",
-      label: t("High Contrast"),
+      label: t`High Contrast`,
       Illustration: Illustration.ContrastDark,
     },
   ];
@@ -96,9 +96,9 @@ export function SettingsView() {
   return (
     <div className="max-w-4xl mx-auto space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">{t("Settings")}</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{t`Settings`}</h1>
         <p className="text-text-secondary">
-          {t("Configure your preferred language and editor theme.")}
+          {t`Configure your preferred language and editor theme.`}
         </p>
       </div>
 
@@ -107,14 +107,14 @@ export function SettingsView() {
         <section className="space-y-4">
           <div className="flex items-center gap-2 text-lg font-semibold">
             <Globe className="w-5 h-5 text-primary" />
-            <h2>{t("Language")}</h2>
+            <h2>{t`Language`}</h2>
           </div>
           <Select
             value={language}
             onValueChange={(value) => setState({ language: value as Language })}
           >
             <SelectTrigger className="w-80">
-              <SelectValue placeholder={t("Select language")}>
+              <SelectValue placeholder={t`Select language`}>
                 {getLanguageLabel(language)}
               </SelectValue>
             </SelectTrigger>
@@ -143,7 +143,7 @@ export function SettingsView() {
         <section className="space-y-4">
           <div className="flex items-center gap-2 text-lg font-semibold">
             <Palette className="w-5 h-5 text-primary" />
-            <h2>{t("Editor Theme")}</h2>
+            <h2>{t`Editor Theme`}</h2>
           </div>
           <div className="grid grid-cols-2 min-[450px]:grid-cols-3 gap-3">
             {themes.map((t) => (
@@ -184,13 +184,13 @@ export function SettingsView() {
         <section className="space-y-4">
           <div className="flex items-center gap-2 text-lg font-semibold">
             <Puzzle className="w-5 h-5 text-primary" />
-            <h2>{t("Plugins")}</h2>
+            <h2>{t`Plugins`}</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {[
-              { id: "featured", label: t("Load Featured Plugins"), icon: Star },
-              { id: "all", label: t("Load All Plugins"), icon: Layers },
-              { id: "none", label: t("Disable Plugins"), icon: ShieldOff },
+              { id: "featured", label: t`Load Featured Plugins`, icon: Star },
+              { id: "all", label: t`Load All Plugins`, icon: Layers },
+              { id: "none", label: t`Disable Plugins`, icon: ShieldOff },
             ].map((mode) => (
               <button
                 key={mode.id}
@@ -231,9 +231,7 @@ export function SettingsView() {
 
       <div className="p-6 bg-yellow-50/50 dark:bg-yellow-900/10 border border-yellow-100 dark:border-yellow-900/30 rounded-2xl">
         <p className="text-sm text-yellow-800 dark:text-yellow-200/80 leading-relaxed">
-          {t(
-            "Changing these settings will affect the OnlyOffice editor interface. Some changes may require reloading the editor to take full effect.",
-          )}
+          {t`Changing these settings will affect the OnlyOffice editor interface. Some changes may require reloading the editor to take full effect.`}
         </p>
       </div>
     </div>
