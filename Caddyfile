@@ -42,6 +42,7 @@
 
     # Brotli-encoded x2t versioned bundles
     @x2t_suffix {
+        path /x2t-*
         path /x2t-*/*
     }
     header @x2t_suffix Content-Encoding br

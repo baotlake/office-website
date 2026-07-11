@@ -213,5 +213,5 @@ export type OfficeTheme =
 export type PluginMode = "featured" | "all" | "none";
 
 export interface ServerOptions {
-  getState?: () => { plugins: PluginMode };
+  getState?: () => { name: string; plugins: PluginMode };
 }

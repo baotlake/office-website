@@ -30,13 +30,14 @@ interface AppState {
   server: EditorServer;
 
   // Settings State
+  name: string;
   language: Language;
   theme: OfficeTheme;
   plugins: PluginMode;
 
   // Actions
   setState: (
-    state: Partial<Pick<AppState, "language" | "theme" | "plugins">>,
+    state: Partial<Pick<AppState, "name" | "language" | "theme" | "plugins">>,
   ) => void;
 }
 
@@ -49,6 +50,7 @@ export const useAppStore = create<AppState>()(
       }),
 
       // Settings Initial State
+      name: "Me",
       language: LocaleExtend.Auto,
       theme: "theme-white",
       plugins: "featured",
@@ -60,6 +62,7 @@ export const useAppStore = create<AppState>()(
       name: "office-state",
       // Only persist settings, skip server instance
       partialize: (state) => ({
+        name: state.name,
         language: state.language,
         theme: state.theme,
         plugins: state.plugins,

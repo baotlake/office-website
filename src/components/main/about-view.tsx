@@ -1,15 +1,11 @@
-import { Github, Info, ShieldCheck, Heart } from "lucide-react";
+import { Github, ShieldCheck, Heart } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { usePageTitle } from "@/hooks/use-page-title";
-import { useAppStore } from "@/store";
-import { isDarkTheme } from "@/utils/utils";
 import { Logo } from "../svg";
 
 export function AboutView() {
   const { t } = useLingui();
   usePageTitle(t`About — ZIZIYI Office`);
-  const { theme } = useAppStore();
-  const isDark = isDarkTheme(theme);
 
   return (
     <div className="max-w-4xl mx-auto space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -23,23 +19,12 @@ export function AboutView() {
         <p className="text-xl text-text-secondary max-w-2xl mx-auto">
           {t`A modern, high-performance web-based office suite designed for the future of productivity.`}
         </p>
-
-        <div className="pt-6 flex justify-center">
-          <a
-            href="https://www.producthunt.com/products/serverless-web-office-by-ziziyi?embed=true&utm_source=badge-featured&utm_medium=badge&utm_campaign=badge-serverless-web-office-by-ziziyi"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <img
-              alt="Serverless Web Office by ZIZIYI - Serverless Web Office: Private, In-Browser editing via WASM. | Product Hunt"
-              width="250"
-              height="54"
-              src={`https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1067951&theme=${
-                isDark ? "dark" : "light"
-              }&t=1769359248898`}
-            />
-          </a>
-        </div>
+        <a
+          href="https://ziziyi.com/office/"
+          className="inline-flex text-sm font-semibold text-primary hover:underline"
+        >
+          {t`Learn more about ZIZIYI Office`}
+        </a>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-12">

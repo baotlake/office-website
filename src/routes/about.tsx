@@ -11,8 +11,9 @@ export const Route = createFileRoute("/about")({
         content:
           "ZIZIYI Office is a serverless, privacy-first office suite powered by OnlyOffice. Edit documents entirely in your browser — no data ever leaves your device.",
       },
-      { name: "robots", content: "noindex, nofollow" },
+      { name: "robots", content: "index, follow" },
     ],
+    links: [{ rel: "canonical", href: "https://office.ziziyi.com/about" }],
   }),
   component: AboutPage,
 });

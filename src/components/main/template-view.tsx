@@ -182,12 +182,6 @@ export function TemplateView({
                     </div>
                   </div>
 
-                  <div className="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                  <div className="absolute bottom-4 left-4 right-4 translate-y-4 opacity-0 group-hover:translate-y-0 group-hover:opacity-100 transition-all duration-300">
-                    <span className="text-white text-xs font-bold px-3 py-1.5 bg-primary rounded-lg shadow-lg">
-                      {t`Use Template`}
-                    </span>
-                  </div>
                 </div>
 
                 <div className="px-1">

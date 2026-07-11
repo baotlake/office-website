@@ -7,6 +7,7 @@ import {
   Star,
   Layers,
   ShieldOff,
+  User,
 } from "lucide-react";
 import * as Illustration from "@/components/svg";
 import { useLingui } from "@lingui/react/macro";
@@ -19,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import { OfficeTheme } from "@/utils/editor/types";
 import { isDarkTheme } from "@/utils/utils";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -42,7 +44,7 @@ const sortedLanguages = [
 export function SettingsView() {
   const { t } = useLingui();
   usePageTitle(t`Settings — ZIZIYI Office`);
-  const { language, theme, plugins, setState } = useAppStore();
+  const { name, language, theme, plugins, setState } = useAppStore();
 
   const themes: {
     id: OfficeTheme;
@@ -98,11 +100,30 @@ export function SettingsView() {
       <div className="space-y-2">
         <h1 className="text-3xl font-bold tracking-tight">{t`Settings`}</h1>
         <p className="text-text-secondary">
-          {t`Configure your preferred language and editor theme.`}
+          {t`Configure your name, preferred language, and editor theme.`}
         </p>
       </div>
 
       <div className="space-y-8">
+        {/* Profile Section */}
+        <section className="space-y-4">
+          <div className="flex items-center gap-2 text-lg font-semibold">
+            <User className="w-5 h-5 text-primary" />
+            <h2>{t`Profile`}</h2>
+          </div>
+          <div>
+            <Input
+              id="user-name"
+              type="text"
+              value={name}
+              onChange={(event) => setState({ name: event.target.value })}
+              placeholder={t`Name`}
+              aria-label={t`Name`}
+              className="w-80"
+            />
+          </div>
+        </section>
+
         {/* Language Section */}
         <section className="space-y-4">
           <div className="flex items-center gap-2 text-lg font-semibold">

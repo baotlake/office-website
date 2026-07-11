@@ -156,7 +156,11 @@ export class EditorServer {
   }
 
   getUser() {
-    return this.user;
+    const name = this.options.getState?.().name.trim();
+    return {
+      ...this.user,
+      name: name || "Me",
+    };
   }
 
   private async loadDocument(
@@ -215,6 +219,7 @@ export class EditorServer {
     console.log("connect: ", socket);
 
     this.socket = socket;
+    this.user = this.getUser();
     const { send, sessionId, client } = this;
 
     this.participants = [

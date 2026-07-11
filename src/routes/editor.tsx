@@ -33,6 +33,7 @@ export const Route = createFileRoute("/editor")({
       },
       { name: "robots", content: "noindex, nofollow" },
     ],
+    links: [{ rel: "canonical", href: "https://office.ziziyi.com/editor" }],
   }),
   component: EditorPage,
 });
