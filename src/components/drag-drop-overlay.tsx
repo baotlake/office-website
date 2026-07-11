@@ -59,7 +59,6 @@ export function DragDropOverlay({ onFileDrop }: DragDropOverlayProps) {
         const item = items[0];
         try {
           // 异步获取句柄
-          // @ts-ignore
           const handle = await (item as any).getAsFileSystemHandle?.();
           const file = files[0]; // 使用同步获取的文件列表
 

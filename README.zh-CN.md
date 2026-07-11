@@ -78,6 +78,9 @@
    pnpm install
    ```
 
+   如需使用自定义的本地 OnlyOffice 静态资源目录，将 `.env.example` 复制为
+   `.env`，并设置 `VITE_APP_ROOT`。
+
 3. 启动开发服务器:
 
    ```bash
@@ -88,11 +91,14 @@
 
 ## 🚢 部署
 
-本项目已预配置 Cloudflare Pages。
+项目使用 TanStack Start 路由和静态预渲染。生产部署仅托管
+`dist/client` 静态文件，不运行 TanStack Start 的服务端产物。因此应保持文档
+处理在浏览器内完成；若需要 server function，需先将部署方式调整为运行
+`dist/server`。
 
 - **生产环境构建**: `pnpm build`
-- **部署到生产环境**: `pnpm deploy`
-- **预览部署**: `pnpm deploy:preview`
+- **静态产物目录**: `dist/client`
+- **Docker 镜像**: `./build.sh [DocumentServer 版本] [资源修订号]`
 
 ## 🤝 贡献
 

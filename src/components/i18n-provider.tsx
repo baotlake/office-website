@@ -1,6 +1,6 @@
 import { Messages, i18n } from "@lingui/core";
 import { I18nProvider as LinguiProvider } from "@lingui/react";
-import { ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect } from "react";
 import { useResolvedLanguage } from "@/store";
 import { Locale } from "@ziziyi/utils";
 import { messages as defaultMessages } from "../../locales/en.json?lingui";
@@ -90,18 +90,4 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [locale]);
 
   return <LinguiProvider i18n={i18n}>{children}</LinguiProvider>;
-}
-
-// Temporary compatibility hook during call site migration
-export function useExtracted() {
-  return (input: any, values?: Record<string, any>) => {
-    let message =
-      typeof input === "string" ? input : input.message || input.id || "";
-    if (values) {
-      Object.entries(values).forEach(([k, v]) => {
-        message = message.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
-      });
-    }
-    return message;
-  };
 }

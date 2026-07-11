@@ -19,7 +19,6 @@ interface WorkerGlobalScope {
 interface Module {
   onRuntimeInitialized: () => void;
   ccall: (...args: unknown[]) => void;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   FS: any;
 }
 

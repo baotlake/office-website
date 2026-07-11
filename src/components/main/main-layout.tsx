@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Header } from "@/components/main/header";
 import { Sidebar } from "@/components/main/sidebar";
@@ -9,30 +9,13 @@ import { cn } from "@/lib/utils";
 import { MobileNav } from "@/components/main/mobile-nav";
 import { ExtensionPrompt } from "@/components/extension-prompt";
 import { isDarkTheme } from "@/utils/utils";
-import { APP_ROOT, PRELOAD_HTML } from "@/utils/editor/utils";
 
 export function MainLayout({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
-  const { server, theme } = useAppStore();
-  const preloadRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const idle =
-      window.requestIdleCallback || ((cb: () => void) => window.setTimeout(cb, 2000));
-    const id = idle(() => {
-      if (!preloadRef.current) return;
-      const iframe = document.createElement("iframe");
-      iframe.src = APP_ROOT + PRELOAD_HTML;
-      iframe.className = "absolute -z-10 hidden h-0 w-0";
-      preloadRef.current.appendChild(iframe);
-    });
-    return () => {
-      (window.cancelIdleCallback || window.clearTimeout)(id as never);
-    };
-  }, []);
+  const theme = useAppStore((state) => state.theme);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", isDarkTheme(theme));
@@ -86,6 +69,8 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
               console.error("Failed to save dropped file to recent:", err);
             }
           }
+          const { getEditorServer } = await import("@/utils/editor/session");
+          const server = getEditorServer();
           await server.open(file);
           await navigate({ to: "/editor" });
         }}
@@ -113,8 +98,6 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
           background: var(--text-secondary);
         }
       `}</style>
-
-      <div ref={preloadRef} />
     </div>
   );
 }

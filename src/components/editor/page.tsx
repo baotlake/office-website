@@ -12,9 +12,10 @@ import { createXHRProxy } from "@/utils/editor/xhr";
 import { DocEditor } from "@/utils/editor/types";
 import { createExtensionLoader } from "@/utils/extension";
 import InstallExtensionDialog from "@/components/install-extension-dialog";
+import { getEditorServer } from "@/utils/editor/session";
 
 export function EditorPage() {
-  const server = useAppStore((state) => state.server);
+  const server = getEditorServer();
   const language = useResolvedLanguage();
   const theme = useAppStore((state) => state.theme);
   const hasHydrated = useHasHydrated();

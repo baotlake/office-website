@@ -10,7 +10,6 @@ import {
 } from "lucide-react";
 import { useLingui } from "@lingui/react/macro";
 import { cn } from "@/lib/utils";
-import { useAppStore } from "@/store";
 
 import type { Template } from "@/utils/templates";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -29,13 +28,14 @@ export function TemplateView({
 
   const templates = initialTemplates;
   const navigate = useNavigate();
-  const server = useAppStore((state) => state.server);
 
   const handleTemplateClick = async (tpl: Template) => {
     if (loadingTemplate) return;
     setLoadingTemplate(tpl.name);
     try {
       const url = `/files/${encodeURIComponent(tpl.filename)}`;
+      const { getEditorServer } = await import("@/utils/editor/session");
+      const server = getEditorServer();
       await server.openUrl(url, { fileType: tpl.type, fileName: tpl.filename });
       await navigate({ to: "/editor" });
     } catch (err) {

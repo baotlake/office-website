@@ -79,7 +79,7 @@
       ]
     },
     {
-      "source": "/v9.3.0.24-*",
+      "source": "/v*-*",
       "headers": [
         {
           "key": "Cache-Control",

@@ -102,7 +102,7 @@ export function createXHRProxy(BaseXHR = globalThis.XMLHttpRequest) {
           hasBody: !!request.body,
           originalBody: this._requestBody,
         });
-      } catch (e) {
+      } catch {
         // Unable to create Request, do not use middleware
         return false;
       }

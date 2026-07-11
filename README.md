@@ -78,6 +78,9 @@
    pnpm install
    ```
 
+   To use a custom local OnlyOffice asset directory, copy `.env.example` to
+   `.env` and set `VITE_APP_ROOT`.
+
 3. Run the development server:
 
    ```bash
@@ -88,11 +91,14 @@
 
 ## 🚢 Deployment
 
-The project is configured for Cloudflare Pages.
+The application uses TanStack Start for routing and static prerendering. The
+production deployment serves `dist/client` as static files; it does not run the
+TanStack Start server output. Keep document processing in the browser and do
+not add server functions unless the deployment is changed to run `dist/server`.
 
 - **Production Build**: `pnpm build`
-- **Deploy to Production**: `pnpm deploy`
-- **Deploy Preview**: `pnpm deploy:preview`
+- **Static output**: `dist/client`
+- **Docker image**: `./build.sh [DocumentServer version] [asset revision]`
 
 ## 🤝 Contributing
 

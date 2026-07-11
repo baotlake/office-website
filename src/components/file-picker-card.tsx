@@ -17,6 +17,8 @@ export function FilePickerCard({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const [supportsFileSystemAPI, setSupportsFileSystemAPI] = useState(false);
+  const showQuickAccess =
+    import.meta.env.VITE_ENABLE_FILE_QUICK_ACCESS === "true";
 
   // Check if File System Access API is supported
   useEffect(() => {
@@ -29,7 +31,7 @@ export function FilePickerCard({
     // Prefer File System Access API if available
     if (supportsFileSystemAPI) {
       try {
-        // @ts-ignore - File System Access API types
+        // @ts-expect-error File System Access API is not available in all TS DOM libs.
         const [fileHandle] = await window.showOpenFilePicker({
           types: [
             {
@@ -114,7 +116,6 @@ export function FilePickerCard({
     if (items.length > 0 && items[0].kind === "file") {
       const item = items[0];
       try {
-        // @ts-ignore
         const handle = await (item as any).getAsFileSystemHandle?.();
         if (handle && handle.kind === "file") {
           const file = files[0];
@@ -150,7 +151,7 @@ export function FilePickerCard({
     if (!supportsFileSystemAPI) return;
 
     try {
-      // @ts-ignore - File System Access API types
+      // @ts-expect-error File System Access API is not available in all TS DOM libs.
       const [fileHandle] = await window.showOpenFilePicker({
         startIn,
         types: [
@@ -248,7 +249,7 @@ export function FilePickerCard({
           </p>
 
           {/* Quick access buttons for File System Access API */}
-          {supportsFileSystemAPI && false && (
+          {supportsFileSystemAPI && showQuickAccess && (
             <div className="flex items-center justify-center gap-3">
               <button
                 onClick={(e) => {

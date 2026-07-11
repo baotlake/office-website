@@ -21,7 +21,7 @@ export function createFetchProxy(
     let request: Request;
     try {
       request = new Request(input, init);
-    } catch (e) {
+    } catch {
       // If request cannot be created, fallback to native fetch
       return BaseFetch(input, init);
     }

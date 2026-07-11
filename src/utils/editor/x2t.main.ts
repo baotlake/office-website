@@ -15,13 +15,13 @@ export class X2tConverter {
       return await this.initPromise;
     }
 
-    this.initPromise = new Promise<X2t>(async (resolve, reject) => {
+    this.initPromise = (async () => {
       const script = document.createElement("script");
       script.src = new URL(this.scriptUrl, location.href).href;
 
-      await new Promise<void>((res, rej) => {
-        script.onload = () => res();
-        script.onerror = () => rej();
+      await new Promise<void>((resolve, reject) => {
+        script.onload = () => resolve();
+        script.onerror = () => reject(new Error("Failed to load x2t script"));
         document.head.appendChild(script);
       });
 
@@ -42,17 +42,17 @@ export class X2tConverter {
         console.error(err);
       }
 
-      resolve(x2t);
-    });
+      return x2t;
+    })();
 
-    return await this.initPromise;
+    return this.initPromise;
   }
 
   public async convert(
     data: ArrayBuffer,
     inputFormat: string,
     outputFormat: string,
-    options = {
+    _options = {
       media: {} as Record<string, ArrayBuffer>,
       fonts: {} as Record<string, ArrayBuffer>,
       themes: {} as Record<string, ArrayBuffer>,

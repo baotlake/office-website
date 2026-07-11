@@ -286,7 +286,7 @@ export class EditorServer {
     const type =
       typeof msg === "object" && msg && "type" in msg ? msg.type : null;
     switch (type) {
-      case "auth":
+      case "auth": {
         const changes: unknown[] = [];
         send({
           type: "authChanges",
@@ -349,6 +349,7 @@ export class EditorServer {
           });
         }
         break;
+      }
       case "isSaveLock":
         send({
           type: "saveLock",

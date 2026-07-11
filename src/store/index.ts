@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { useSyncExternalStore } from "react";
-import { EditorServer } from "@/utils/editor/server";
 import {
   Language,
   Locale,
@@ -26,9 +25,6 @@ function resolveLanguage(language: Language): Locale {
 }
 
 interface AppState {
-  // Document State
-  server: EditorServer;
-
   // Settings State
   name: string;
   language: Language;
@@ -43,12 +39,7 @@ interface AppState {
 
 export const useAppStore = create<AppState>()(
   persist(
-    (set, get) => ({
-      // Document Initial State
-      server: new EditorServer({
-        getState: () => get(),
-      }),
-
+    (set) => ({
       // Settings Initial State
       name: "Me",
       language: LocaleExtend.Auto,
@@ -60,7 +51,7 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: "office-state",
-      // Only persist settings, skip server instance
+      // Persist user preferences only.
       partialize: (state) => ({
         name: state.name,
         language: state.language,

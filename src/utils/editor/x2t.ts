@@ -112,7 +112,7 @@ export class X2tConverter {
 
     this.initPromise = new Promise<void>((resolve, reject) => {
       try {
-        // Create worker using Next.js compatible syntax
+        // Create a classic worker URL that Vite can bundle in development.
         // Worker auto-initializes x2t internally
         this.worker = new Worker(new URL("./x2t.worker.ts", import.meta.url));
 

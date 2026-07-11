@@ -5,7 +5,7 @@
     Content-Encoding: br
     Cache-Control: public, max-age=31556952, immutable
 
-/v9.3.0.24-*
+/v*-*
     Cache-Control: public, max-age=31556952, immutable
 
 # html shell
