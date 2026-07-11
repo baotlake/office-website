@@ -11,7 +11,7 @@ export const Route = createFileRoute("/settings")({
         content:
           "Customize your ZIZIYI Office experience: change editor theme, language, and plugin preferences.",
       },
-      { name: "robots", content: "noindex, nofollow" },
+      { name: "robots", content: "noindex, follow" },
     ],
     links: [{ rel: "canonical", href: "https://office.ziziyi.com/settings" }],
   }),
