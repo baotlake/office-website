@@ -88,6 +88,15 @@
       ]
     },
     {
+      "source": "/empty/v*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31556952, immutable"
+        }
+      ]
+    },
+    {
       "source": "/assets/*",
       "headers": [
         {

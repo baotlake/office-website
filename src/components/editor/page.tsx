@@ -191,9 +191,8 @@ export function EditorPage() {
 
     const init = async () => {
       if (newDoc) {
-        server.openNew(newDoc);
-      }
-      if (fileUrl && !fileId) {
+        await server.openNew(newDoc);
+      } else if (fileUrl && !fileId) {
         const { loader, tryDirect } = createExtensionLoader({
           onWaiting: () => setShowInstallHint(true),
           onReady: () => setShowInstallHint(false),
@@ -204,6 +203,8 @@ export function EditorPage() {
           fileName: searchParams.get("fileName") || "",
           loader,
         });
+      } else if (!server.hasDocument()) {
+        await server.openNew();
       }
       loadEditor();
     };

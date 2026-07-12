@@ -1,9 +1,22 @@
 import { converter } from "./x2t";
 import { MockSocket } from "./socket";
-import { User, Participant, AscSaveTypes, ServerOptions } from "./types";
-import { emptyDocx, emptyPdf, emptyPptx, emptyXlsx } from "./empty";
+import {
+  User,
+  Participant,
+  AscSaveTypes,
+  ServerOptions,
+  DocumentType,
+} from "./types";
 import { getDocumentType, getFileExt } from "./utils";
 import { allPlugins, featuredPlugins, getPluginsData } from "./plugins";
+
+const EMPTY_DOCUMENT_ROOT = "/empty/v1";
+const emptyDocumentFiles: Partial<Record<DocumentType, string>> = {
+  [DocumentType.Word]: "docx.bin",
+  [DocumentType.Cell]: "xlsx.bin",
+  [DocumentType.Slide]: "pptx.bin",
+  [DocumentType.Pdf]: "pdf.bin",
+};
 
 function mergeBuffers(buffers: Uint8Array[]) {
   const totalLength = buffers.reduce((acc, buffer) => acc + buffer.length, 0);
@@ -80,33 +93,22 @@ export class EditorServer {
     };
   }
 
-  openNew(fileType?: string) {
+  async openNew(fileType?: string) {
     this.fileType = fileType || "docx";
     // TODO: should generate new id?
     this.id = this.id || randomId();
     this.title = "New Document";
     const documentType = getDocumentType(this.fileType);
 
-    let binData: Uint8Array | null = null;
-
-    switch (documentType) {
-      case "word":
-        binData = Uint8Array.from(emptyDocx, (v) => v.charCodeAt(0));
-        break;
-      case "cell":
-        binData = Uint8Array.from(emptyXlsx, (v) => v.charCodeAt(0));
-        break;
-      case "slide":
-        binData = Uint8Array.from(emptyPptx, (v) => v.charCodeAt(0));
-        break;
-      case "pdf":
-        binData = Uint8Array.from(emptyPdf, (v) => v.charCodeAt(0));
-        break;
+    const emptyFile = emptyDocumentFiles[documentType];
+    if (!emptyFile) {
+      throw new Error(`Cannot create an empty ${documentType} document`);
     }
-
-    if (!binData) {
-      throw new Error("Failed to create new document");
+    const response = await fetch(`${EMPTY_DOCUMENT_ROOT}/${emptyFile}`);
+    if (!response.ok) {
+      throw new Error(`Failed to load empty ${this.fileType} document`);
     }
+    const binData = new Uint8Array(await response.arrayBuffer());
 
     this.fsMap.set("Editor.bin", binData);
     this.urlsMap.set("Editor.bin", getUrl(binData));
@@ -144,7 +146,7 @@ export class EditorServer {
 
   getDocument() {
     if (!this.id) {
-      this.openNew();
+      throw new Error("Document is not initialized");
     }
 
     return {
@@ -153,6 +155,10 @@ export class EditorServer {
       title: this.title,
       url: "/" + this.id,
     };
+  }
+
+  hasDocument() {
+    return Boolean(this.id);
   }
 
   getUser() {
