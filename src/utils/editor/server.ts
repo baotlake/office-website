@@ -7,7 +7,12 @@ import {
   ServerOptions,
   DocumentType,
 } from "./types";
-import { getDocumentType, getFileExt } from "./utils";
+import {
+  getDocumentType,
+  getFileExt,
+  getFileNameFromUrl,
+  normalizeFileType,
+} from "./utils";
 import { allPlugins, featuredPlugins, getPluginsData } from "./plugins";
 
 const EMPTY_DOCUMENT_ROOT = "/empty/v1";
@@ -131,8 +136,9 @@ export class EditorServer {
       loader?: (url: string) => Promise<ArrayBuffer>;
     } = {},
   ) {
-    const title = fileName || decodeURIComponent(url.split("/").pop() || "Document")
-    this.fileType = fileType || getFileExt(title) || "docx";
+    const title = fileName || getFileNameFromUrl(url) || "Document";
+    this.fileType =
+      normalizeFileType(fileType) || normalizeFileType(getFileExt(title)) || "docx";
     const documentType = getDocumentType(this.fileType);
     this.id = randomId();
     this.title = title;

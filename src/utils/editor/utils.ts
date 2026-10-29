@@ -5,6 +5,35 @@ export function getFileExt(name: string) {
   return type.toLowerCase();
 }
 
+const FILE_NAME_QUERY_KEYS = new Set(["filename", "file_name", "download", "name"]);
+
+export function normalizeFileType(value?: string | null) {
+  const fileType = value?.trim().replace(/^\./, "").toLowerCase() || "";
+  return fileType in docTypeMap ? fileType : "";
+}
+
+export function getFileNameFromUrl(rawUrl: string) {
+  try {
+    const url = new URL(rawUrl);
+    for (const [key, value] of url.searchParams) {
+      if (FILE_NAME_QUERY_KEYS.has(key.toLowerCase()) && value) {
+        return decodeFileName(value).split(/[\\/]/).pop() || "";
+      }
+    }
+    return decodeFileName(url.pathname.split("/").pop() || "");
+  } catch {
+    return decodeFileName(rawUrl.split(/[?#]/, 1)[0]?.split("/").pop() || "");
+  }
+}
+
+function decodeFileName(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
 export enum AppType {
   word = 1,
   slide = 3,
