@@ -91,6 +91,20 @@
 
 ## 🚢 Deployment
 
+### Install as an app
+
+On HTTPS (or localhost), supporting browsers can install the website as a
+standalone app. An **Install app** button appears when the browser offers
+installation. The app manifest also provides shortcuts for new documents.
+
+Installed desktop Chromium browsers, including Chrome and Edge, can register
+the app as an **Open with** handler for DOCX, DOC, XLSX, XLS, PPTX, PPT, and PDF.
+After browser approval, each file opens in a new app window through `/open`.
+Browsers without file handling support retain the regular file picker and
+drag-and-drop workflow. Installation does not add offline editing or a new
+service worker; the existing editor service worker remains responsible for
+its own resources.
+
 The application uses TanStack Start for routing and static prerendering. The
 production deployment serves `dist/client` as static files; it does not run the
 TanStack Start server output. Keep document processing in the browser and do

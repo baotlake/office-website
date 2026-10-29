@@ -91,6 +91,17 @@
 
 ## 🚢 部署
 
+### 安装为应用
+
+通过 HTTPS（或 localhost）访问时，支持的浏览器可将网站安装为独立应用。
+浏览器提供安装能力时，页面会显示“安装应用”按钮；应用菜单还包含新建文档快捷方式。
+
+桌面版 Chrome、Edge 等 Chromium 浏览器安装应用并批准文件处理后，可在系统的
+“打开方式”中使用本应用打开 DOCX、DOC、XLSX、XLS、PPTX、PPT 和 PDF。
+每个文件通过 `/open` 入口在新应用窗口中打开。不支持文件关联的浏览器仍可使用
+文件选择器和拖放。此安装功能不提供离线编辑，也不会新增 Service Worker；
+编辑器现有的 Service Worker 继续管理自身资源。
+
 项目使用 TanStack Start 路由和静态预渲染。生产部署仅托管
 `dist/client` 静态文件，不运行 TanStack Start 的服务端产物。因此应保持文档
 处理在浏览器内完成；若需要 server function，需先将部署方式调整为运行

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as TemplateRouteImport } from './routes/template'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as OpengraphImageDotpngRouteImport } from './routes/opengraph-image[.]png'
+import { Route as OpenRouteImport } from './routes/open'
 import { Route as EditorRouteImport } from './routes/editor'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
@@ -30,6 +31,11 @@ const SettingsRoute = SettingsRouteImport.update({
 const OpengraphImageDotpngRoute = OpengraphImageDotpngRouteImport.update({
   id: '/opengraph-image.png',
   path: '/opengraph-image.png',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OpenRoute = OpenRouteImport.update({
+  id: '/open',
+  path: '/open',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EditorRoute = EditorRouteImport.update({
@@ -58,6 +64,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/editor': typeof EditorRoute
+  '/open': typeof OpenRoute
   '/opengraph-image.png': typeof OpengraphImageDotpngRoute
   '/settings': typeof SettingsRoute
   '/template': typeof TemplateRouteWithChildren
@@ -67,6 +74,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/editor': typeof EditorRoute
+  '/open': typeof OpenRoute
   '/opengraph-image.png': typeof OpengraphImageDotpngRoute
   '/settings': typeof SettingsRoute
   '/template': typeof TemplateRouteWithChildren
@@ -77,6 +85,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/editor': typeof EditorRoute
+  '/open': typeof OpenRoute
   '/opengraph-image.png': typeof OpengraphImageDotpngRoute
   '/settings': typeof SettingsRoute
   '/template': typeof TemplateRouteWithChildren
@@ -88,6 +97,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/editor'
+    | '/open'
     | '/opengraph-image.png'
     | '/settings'
     | '/template'
@@ -97,6 +107,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/editor'
+    | '/open'
     | '/opengraph-image.png'
     | '/settings'
     | '/template'
@@ -106,6 +117,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/editor'
+    | '/open'
     | '/opengraph-image.png'
     | '/settings'
     | '/template'
@@ -116,6 +128,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   EditorRoute: typeof EditorRoute
+  OpenRoute: typeof OpenRoute
   OpengraphImageDotpngRoute: typeof OpengraphImageDotpngRoute
   SettingsRoute: typeof SettingsRoute
   TemplateRoute: typeof TemplateRouteWithChildren
@@ -142,6 +155,13 @@ declare module '@tanstack/react-router' {
       path: '/opengraph-image.png'
       fullPath: '/opengraph-image.png'
       preLoaderRoute: typeof OpengraphImageDotpngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/open': {
+      id: '/open'
+      path: '/open'
+      fullPath: '/open'
+      preLoaderRoute: typeof OpenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/editor': {
@@ -191,6 +211,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   EditorRoute: EditorRoute,
+  OpenRoute: OpenRoute,
   OpengraphImageDotpngRoute: OpengraphImageDotpngRoute,
   SettingsRoute: SettingsRoute,
   TemplateRoute: TemplateRouteWithChildren,

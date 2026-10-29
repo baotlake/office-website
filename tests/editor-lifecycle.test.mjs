@@ -151,3 +151,52 @@ test("an aborted blank document cannot overwrite an existing session", async () 
     for (const url of server.urlsMap.values()) URL.revokeObjectURL(url);
   }
 });
+
+test("a newer open supersedes an older file read even without an abort signal", async () => {
+  const server = new EditorServer();
+  const reading = deferred();
+  const fileA = new File([], "A.pdf");
+  fileA.arrayBuffer = () => reading.promise;
+  const oldOpen = server.open(fileA);
+  const cancelled = assert.rejects(oldOpen, { name: "AbortError" });
+  try {
+    await server.open(new File([new Uint8Array([66])], "B.pdf"));
+    reading.resolve(new Uint8Array([65]).buffer);
+    await cancelled;
+    assert.equal(server.getDocument().title, "B.pdf");
+    assert.deepEqual(server.fsMap.get("Editor.bin"), new Uint8Array([66]));
+  } finally { for (const url of server.urlsMap.values()) URL.revokeObjectURL(url); }
+});
+
+test("an older remote load cannot overwrite a newer local document", async () => {
+  const server = new EditorServer();
+  const reading = deferred();
+  await server.openUrl("https://example.com/A.pdf", { loader: () => reading.promise });
+  const cancelled = assert.rejects(server.loadPromise, { name: "AbortError" });
+  try {
+    await server.open(new File([new Uint8Array([66])], "B.pdf"));
+    reading.resolve(new Uint8Array([65]).buffer);
+    await cancelled;
+    assert.equal(server.getDocument().title, "B.pdf");
+    assert.deepEqual(server.fsMap.get("Editor.bin"), new Uint8Array([66]));
+  } finally { for (const url of server.urlsMap.values()) URL.revokeObjectURL(url); }
+});
+
+test("an older blank document fetch cannot overwrite a newer local document", async () => {
+  const server = new EditorServer();
+  const reading = deferred();
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => ({ ok: true, arrayBuffer: () => reading.promise });
+  const oldOpen = server.openNew("pdf");
+  const cancelled = assert.rejects(oldOpen, { name: "AbortError" });
+  try {
+    await server.open(new File([new Uint8Array([66])], "B.pdf"));
+    reading.resolve(new Uint8Array([65]).buffer);
+    await cancelled;
+    assert.equal(server.getDocument().title, "B.pdf");
+    assert.deepEqual(server.fsMap.get("Editor.bin"), new Uint8Array([66]));
+  } finally {
+    globalThis.fetch = originalFetch;
+    for (const url of server.urlsMap.values()) URL.revokeObjectURL(url);
+  }
+});

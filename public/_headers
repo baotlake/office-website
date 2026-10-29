@@ -22,6 +22,10 @@
     Cache-Control: no-store
 /editor
     Cache-Control: no-store
+/open
+    Cache-Control: no-store
+/manifest.webmanifest
+    Cache-Control: no-cache
 /*.html
     Cache-Control: no-store
 

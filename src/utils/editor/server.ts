@@ -59,6 +59,7 @@ export class EditorServer {
   private participants: Participant[] = [];
   private syncChangesIndex = 0;
   private loadPromise: Promise<void> | null = null;
+  private openVersion = 0;
 
   private file: File | null = null;
   private fileType: string = "docx";
@@ -78,18 +79,47 @@ export class EditorServer {
     this.handleMessage = this.handleMessage.bind(this);
   }
 
+  private beginOpen(signal?: AbortSignal) {
+    signal?.throwIfAborted();
+    const version = ++this.openVersion;
+    return () => {
+      signal?.throwIfAborted();
+      if (version !== this.openVersion) {
+        throw new DOMException("A newer document is being opened", "AbortError");
+      }
+    };
+  }
+
   async open(
     file: File,
-    { fileType, fileName }: { fileType?: string; fileName?: string } = {},
+    {
+      fileType, fileName, signal,
+    }: { fileType?: string; fileName?: string; signal?: AbortSignal } = {},
   ) {
+    const assertCurrent = this.beginOpen(signal);
     const title = fileName || file.name;
-    this.fileType = fileType || getFileExt(file.name) || "docx";
-    const documentType = getDocumentType(this.fileType);
-    this.id = randomId();
+    const resolvedFileType = fileType || getFileExt(file.name) || "docx";
+    const documentType = getDocumentType(resolvedFileType);
+    const id = randomId();
+    const buffer = await file.arrayBuffer();
+    assertCurrent();
+
+    // Cancellable callers commit the session only after reading and conversion
+    // finish. Leaving the launch page therefore preserves the previous session.
+    const prepared = signal
+      ? await this.prepareDocument(buffer, resolvedFileType, assertCurrent)
+      : null;
+    assertCurrent();
+    this.fileType = resolvedFileType;
+    this.id = id;
     this.file = file;
     this.title = title;
-    const buffer = await file.arrayBuffer();
-    this.loadPromise = this.loadDocument(buffer, this.fileType);
+    if (prepared) {
+      this.replaceDocumentData(prepared);
+      this.loadPromise = null;
+    } else {
+      this.loadPromise = this.loadDocument(buffer, resolvedFileType, assertCurrent);
+    }
 
     return {
       id: this.id,
@@ -101,6 +131,7 @@ export class EditorServer {
     fileType = "docx",
     { signal }: { signal?: AbortSignal } = {},
   ) {
+    const assertCurrent = this.beginOpen(signal);
     const documentType = getDocumentType(fileType);
 
     const blankFile = blankDocumentFiles[documentType];
@@ -112,14 +143,15 @@ export class EditorServer {
       throw new Error(`Failed to load blank ${fileType} document`);
     }
     const binData = new Uint8Array(await response.arrayBuffer());
-    signal?.throwIfAborted();
+    assertCurrent();
 
     this.fileType = fileType;
     // TODO: should generate new id?
     this.id = this.id || randomId();
     this.title = "New Document";
-    this.fsMap.set("Editor.bin", binData);
-    this.urlsMap.set("Editor.bin", getUrl(binData));
+    this.file = null;
+    this.loadPromise = null;
+    this.replaceDocumentData({ output: binData, media: {} });
 
     return {
       id: this.id,
@@ -132,20 +164,23 @@ export class EditorServer {
     {
       fileType,
       fileName,
-      loader = (url: string) => fetch(url).then((res) => res.arrayBuffer()),
+      signal,
+      loader = (url: string) => fetch(url, { signal }).then((res) => res.arrayBuffer()),
     }: {
       fileType?: string;
       fileName?: string;
+      signal?: AbortSignal;
       loader?: (url: string) => Promise<ArrayBuffer>;
     } = {},
   ) {
+    const assertCurrent = this.beginOpen(signal);
     const title = fileName || getFileNameFromUrl(url) || "Document";
     this.fileType =
       normalizeFileType(fileType) || normalizeFileType(getFileExt(title)) || "docx";
     const documentType = getDocumentType(this.fileType);
     this.id = randomId();
     this.title = title;
-    this.loadPromise = this.loadDocument(() => loader(url), this.fileType);
+    this.loadPromise = this.loadDocument(() => loader(url), this.fileType, assertCurrent);
 
     return {
       id: this.id,
@@ -178,13 +213,30 @@ export class EditorServer {
     };
   }
 
-  private async loadDocument(
+  private loadDocument(
     buffer: ArrayBuffer | (() => Promise<ArrayBuffer>),
     fileType: string,
+    assertCurrent: () => void,
+  ) {
+    const loading = this.prepareDocument(buffer, fileType, assertCurrent).then((data) => {
+      assertCurrent();
+      this.replaceDocumentData(data);
+    });
+    // Keep the rejection observable by the editor's auth handler, without an
+    // unhandled rejection if this load is superseded before an editor connects.
+    void loading.catch(() => {});
+    return loading;
+  }
+
+  private async prepareDocument(
+    buffer: ArrayBuffer | (() => Promise<ArrayBuffer>),
+    fileType: string,
+    assertCurrent: () => void,
   ) {
     if (typeof buffer == "function") {
       buffer = await buffer();
     }
+    assertCurrent();
 
     let output: Uint8Array | null = null;
     let media: { [key: string]: Uint8Array } = {};
@@ -200,14 +252,22 @@ export class EditorServer {
       output = result.output;
       media = result.media;
     }
+    assertCurrent();
 
     if (!output) {
       throw new Error("Failed to convert file");
     }
 
-    if (this.urlsMap.size > 0) {
-      this.urlsMap.forEach((url) => URL.revokeObjectURL(url));
-    }
+    return { output, media };
+  }
+
+  private replaceDocumentData({ output, media }: {
+    output: Uint8Array;
+    media: Record<string, Uint8Array>;
+  }) {
+    this.urlsMap.forEach((url) => URL.revokeObjectURL(url));
+    this.urlsMap.clear();
+    this.fsMap.clear();
     this.fsMap.set("Editor.bin", output);
     this.urlsMap.set("Editor.bin", getUrl(output));
     for (const name in media) {

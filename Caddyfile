@@ -36,9 +36,13 @@
         path /template
         path /settings
         path /editor
+        path /open
         path *.html
     }
     header @html_shell Cache-Control "no-store"
+
+    @app_manifest path /manifest.webmanifest
+    header @app_manifest Cache-Control "no-cache"
 
     # Brotli-encoded x2t wasm
     @x2t_wasm {

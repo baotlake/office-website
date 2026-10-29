@@ -6,6 +6,7 @@ interface DocEditorConstructor {
 }
 
 interface Window {
+  launchQueue?: import("@/utils/pwa").FileLaunchQueue;
   Module: Module;
   DocsAPI?: {
     DocEditor: DocEditorConstructor;

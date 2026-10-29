@@ -9,6 +9,7 @@ import { ArrowLeft, FileQuestion } from "lucide-react";
 import { I18nProvider } from "@/components/i18n-provider";
 import { MainLayout } from "@/components/main/main-layout";
 import { ProgressProvider } from "@/components/progress-provider";
+import { PwaProvider } from "@/components/pwa-provider";
 import stylesheet from "@/styles/app.css?url";
 
 const jsonLd = {
@@ -52,8 +53,10 @@ export const Route = createRootRoute({
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "ZIZIYI Office" },
       { name: "twitter:creator", content: "@nicezizi" },
+      { name: "theme-color", content: "#ff5900" },
     ],
     links: [
+      { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "stylesheet", href: stylesheet },
       { rel: "icon", href: "/favicon.ico", sizes: "any" },
       { rel: "icon", href: "/logo.svg", type: "image/svg+xml" },
@@ -116,7 +119,9 @@ gtag('config', 'G-EFLBPT6TS8');
       <body>
         <ProgressProvider>
           <I18nProvider>
-            <Outlet />
+            <PwaProvider>
+              <Outlet />
+            </PwaProvider>
           </I18nProvider>
         </ProgressProvider>
         <Scripts />

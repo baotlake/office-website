@@ -82,6 +82,10 @@ export default defineConfig({
         { path: "/about" },
         { path: "/template" },
         {
+          path: "/open",
+          sitemap: { exclude: true },
+        },
+        {
           path: "/settings",
           sitemap: { exclude: true },
         },
