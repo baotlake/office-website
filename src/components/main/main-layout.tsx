@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { MobileNav } from "@/components/main/mobile-nav";
 import { ExtensionPrompt } from "@/components/extension-prompt";
 import { isDarkTheme } from "@/utils/utils";
+import { EditorPreload } from "@/components/editor/preload";
 
 export function MainLayout({ children }: { children: React.ReactNode }) {
   const navigate = useNavigate();
@@ -59,6 +60,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
       </div>
 
       <ExtensionPrompt />
+      <EditorPreload />
 
       <DragDropOverlay
         onFileDrop={async (file, handle) => {

@@ -1,27 +1,35 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { APP_ROOT, PRELOAD_HTML } from "@/utils/editor/utils";
 
-/** Preloads OnlyOffice only on the document-opening page. */
+/** Preloads the editor runtime after the current page has fully loaded. */
 export function EditorPreload() {
-  const containerRef = useRef<HTMLDivElement>(null);
-
   useEffect(() => {
-    const schedule =
-      window.requestIdleCallback ||
-      ((callback: () => void) => window.setTimeout(callback, 2_000));
-    const id = schedule(() => {
-      if (!containerRef.current) return;
+    let iframe: HTMLIFrameElement | undefined;
+    let cancelled = false;
 
-      const iframe = document.createElement("iframe");
+    const prewarm = () => {
+      if (cancelled) return;
+
+      void import("@/utils/editor/session");
+      iframe = document.createElement("iframe");
       iframe.src = APP_ROOT + PRELOAD_HTML;
       iframe.className = "absolute -z-10 hidden h-0 w-0";
-      containerRef.current.appendChild(iframe);
-    });
+      iframe.setAttribute("aria-hidden", "true");
+      document.body.appendChild(iframe);
+    };
+
+    if (document.readyState === "complete") {
+      queueMicrotask(prewarm);
+    } else {
+      window.addEventListener("load", prewarm, { once: true });
+    }
 
     return () => {
-      (window.cancelIdleCallback || window.clearTimeout)(id as never);
+      cancelled = true;
+      window.removeEventListener("load", prewarm);
+      iframe?.remove();
     };
   }, []);
 
-  return <div ref={containerRef} />;
+  return null;
 }
