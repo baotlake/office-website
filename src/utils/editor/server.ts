@@ -15,12 +15,11 @@ import {
 } from "./utils";
 import { allPlugins, featuredPlugins, getPluginsData } from "./plugins";
 
-const EMPTY_DOCUMENT_ROOT = "/empty/v1";
-const emptyDocumentFiles: Partial<Record<DocumentType, string>> = {
-  [DocumentType.Word]: "docx.bin",
-  [DocumentType.Cell]: "xlsx.bin",
-  [DocumentType.Slide]: "pptx.bin",
-  [DocumentType.Pdf]: "pdf.bin",
+const blankDocumentFiles: Partial<Record<DocumentType, string>> = {
+  [DocumentType.Word]: "/blank/docx-v1.bin",
+  [DocumentType.Cell]: "/blank/xlsx-v1.bin",
+  [DocumentType.Slide]: "/blank/pptx-v1.bin",
+  [DocumentType.Pdf]: "/blank/pdf-v1.bin",
 };
 
 function mergeBuffers(buffers: Uint8Array[]) {
@@ -105,13 +104,13 @@ export class EditorServer {
     this.title = "New Document";
     const documentType = getDocumentType(this.fileType);
 
-    const emptyFile = emptyDocumentFiles[documentType];
-    if (!emptyFile) {
-      throw new Error(`Cannot create an empty ${documentType} document`);
+    const blankFile = blankDocumentFiles[documentType];
+    if (!blankFile) {
+      throw new Error(`Cannot create a blank ${documentType} document`);
     }
-    const response = await fetch(`${EMPTY_DOCUMENT_ROOT}/${emptyFile}`);
+    const response = await fetch(blankFile);
     if (!response.ok) {
-      throw new Error(`Failed to load empty ${this.fileType} document`);
+      throw new Error(`Failed to load blank ${this.fileType} document`);
     }
     const binData = new Uint8Array(await response.arrayBuffer());
 

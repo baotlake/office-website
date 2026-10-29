@@ -22,11 +22,11 @@
     }
     header @onlyoffice_versioned Cache-Control "public, max-age=31556952, immutable"
 
-    # Cache versioned empty document templates (1 year)
-    @empty_documents {
-        path /empty/v*/*
+    # Cache versioned blank document templates (1 year)
+    @blank_documents {
+        path /blank/*
     }
-    header @empty_documents Cache-Control "public, max-age=31556952, immutable"
+    header @blank_documents Cache-Control "public, max-age=31556952, immutable"
 
     # HTML should never be cached aggressively, otherwise a stale shell can
     # reference removed hashed JS assets and the page appears non-interactive.

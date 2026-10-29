@@ -33,7 +33,7 @@
       ]
     },
     {
-      "source": "/empty/:version/:path*",
+      "source": "/blank/:path*",
       "headers": [
         {
           "key": "Cache-Control",

@@ -8,7 +8,7 @@
 /v*-*
     Cache-Control: public, max-age=31556952, immutable
 
-/empty/v*/*
+/blank/*
     Cache-Control: public, max-age=31556952, immutable
 
 # html shell

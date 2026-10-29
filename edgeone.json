@@ -88,7 +88,7 @@
       ]
     },
     {
-      "source": "/empty/v*",
+      "source": "/blank/*",
       "headers": [
         {
           "key": "Cache-Control",
