@@ -11,12 +11,13 @@
     "dev": "vite dev --port 3000",
     "i18n:extract": "lingui extract",
     "i18n:compile": "lingui compile",
-    "i18n:check": "lingui extract --clean --overwrite && lingui compile",
-    "build": "vite build",
+    "i18n:check": "node scripts/check-i18n.mjs",
+    "build": "pnpm i18n:check && vite build",
     "start": "vite preview --config vite.static.config.ts --host 0.0.0.0 --port 3000 --outDir dist/client",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src vite.config.ts vite.static.config.ts",
-    "check": "pnpm lint && pnpm typecheck",
+    "check": "pnpm i18n:check && pnpm lint && pnpm typecheck",
+    "test": "node --test tests/*.test.mjs",
     "svgr": "npx @svgr/cli --out-dir src/components/svg --typescript -- public/svg"
   },
   "dependencies": {

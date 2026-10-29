@@ -97,23 +97,27 @@ export class EditorServer {
     };
   }
 
-  async openNew(fileType?: string) {
-    this.fileType = fileType || "docx";
-    // TODO: should generate new id?
-    this.id = this.id || randomId();
-    this.title = "New Document";
-    const documentType = getDocumentType(this.fileType);
+  async openNew(
+    fileType = "docx",
+    { signal }: { signal?: AbortSignal } = {},
+  ) {
+    const documentType = getDocumentType(fileType);
 
     const blankFile = blankDocumentFiles[documentType];
     if (!blankFile) {
       throw new Error(`Cannot create a blank ${documentType} document`);
     }
-    const response = await fetch(blankFile);
+    const response = await fetch(blankFile, { signal });
     if (!response.ok) {
-      throw new Error(`Failed to load blank ${this.fileType} document`);
+      throw new Error(`Failed to load blank ${fileType} document`);
     }
     const binData = new Uint8Array(await response.arrayBuffer());
+    signal?.throwIfAborted();
 
+    this.fileType = fileType;
+    // TODO: should generate new id?
+    this.id = this.id || randomId();
+    this.title = "New Document";
     this.fsMap.set("Editor.bin", binData);
     this.urlsMap.set("Editor.bin", getUrl(binData));
 

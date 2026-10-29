@@ -54,11 +54,14 @@ export function EditorPage() {
     const uiTheme = paramTheme || theme;
 
     let editor: DocEditor | null = null;
+    const controller = new AbortController();
+    let apiScript: HTMLScriptElement | null = null;
 
     MockSocket.on("connect", server.handleConnect);
     MockSocket.on("disconnect", server.handleDisconnect);
 
     const onAppReady = () => {
+      if (controller.signal.aborted) return;
       const iframe = document.querySelector<HTMLIFrameElement>(
         'iframe[name="frameEditor"]',
       );
@@ -93,6 +96,7 @@ export function EditorPage() {
     };
 
     const createEditor = () => {
+      if (controller.signal.aborted) return;
       const doc = server.getDocument();
       const user = server.getUser();
       const documentType = getDocumentType(doc.fileType);
@@ -168,7 +172,17 @@ export function EditorPage() {
       return editor;
     };
 
+    const onScriptLoad = () => {
+      createEditor();
+    };
+    const onScriptError = (event: Event) => {
+      if (!controller.signal.aborted) {
+        console.error("Failed to load DocsAPI script", event);
+      }
+    };
+
     const loadEditor = () => {
+      if (controller.signal.aborted) return;
       if (window.DocsAPI?.DocEditor) {
         createEditor();
         return;
@@ -176,26 +190,28 @@ export function EditorPage() {
       let script = document.querySelector<HTMLScriptElement>(
         `script[src="${apiUrl}"]`,
       );
+      const isNewScript = !script;
       if (!script) {
         script = document.createElement("script");
         script.src = apiUrl;
-        document.head.appendChild(script);
       }
-      script.onload = () => {
-        createEditor();
-      };
-      script.onerror = (e) => {
-        console.error("Failed to load DocsAPI script", e);
-      };
+      apiScript = script;
+      script.addEventListener("load", onScriptLoad, { once: true });
+      script.addEventListener("error", onScriptError, { once: true });
+      if (isNewScript) document.head.appendChild(script);
     };
 
     const init = async () => {
       if (newDoc) {
-        await server.openNew(newDoc);
+        await server.openNew(newDoc, { signal: controller.signal });
       } else if (fileUrl && !fileId) {
         const { loader, tryDirect } = createExtensionLoader({
-          onWaiting: () => setShowInstallHint(true),
-          onReady: () => setShowInstallHint(false),
+          onWaiting: () => {
+            if (!controller.signal.aborted) setShowInstallHint(true);
+          },
+          onReady: () => {
+            if (!controller.signal.aborted) setShowInstallHint(false);
+          },
         });
         tryDirectRef.current = tryDirect;
         server.openUrl(fileUrl, {
@@ -204,14 +220,21 @@ export function EditorPage() {
           loader,
         });
       } else if (!server.hasDocument()) {
-        await server.openNew();
+        await server.openNew(undefined, { signal: controller.signal });
       }
       loadEditor();
     };
 
-    init();
+    void init().catch((error) => {
+      if (!controller.signal.aborted) {
+        console.error("Failed to initialize editor", error);
+      }
+    });
 
     return () => {
+      controller.abort();
+      apiScript?.removeEventListener("load", onScriptLoad);
+      apiScript?.removeEventListener("error", onScriptError);
       MockSocket.off("connect", server.handleConnect);
       MockSocket.off("disconnect", server.handleDisconnect);
       editor?.destroyEditor?.();
