@@ -13,6 +13,10 @@ import { DocEditor } from "@/utils/editor/types";
 import { createExtensionLoader } from "@/utils/extension";
 import InstallExtensionDialog from "@/components/install-extension-dialog";
 import { getEditorServer } from "@/utils/editor/session";
+import { EditorBridge } from "@/utils/editor/bridge";
+import { registerOfficeTools } from "@/utils/editor/webmcp";
+import { patchImageExport } from "@/utils/editor/image-export";
+import { notifyDocumentClosed, notifyDocumentReady } from "@/utils/app-tools";
 
 export function EditorPage() {
   const server = getEditorServer();
@@ -56,6 +60,7 @@ export function EditorPage() {
     let editor: DocEditor | null = null;
     const controller = new AbortController();
     let apiScript: HTMLScriptElement | null = null;
+    let webmcpRegistered = false;
 
     MockSocket.on("connect", server.handleConnect);
     MockSocket.on("disconnect", server.handleDisconnect);
@@ -95,6 +100,52 @@ export function EditorPage() {
       });
     };
 
+    // Expose the document to in-browser agents via WebMCP.
+    const onDocumentReady = (
+      title: string,
+      documentType: ReturnType<typeof getDocumentType>,
+    ) => {
+      if (controller.signal.aborted || webmcpRegistered) return;
+      const iframe = document.querySelector<HTMLIFrameElement>(
+        'iframe[name="frameEditor"]',
+      );
+      if (!iframe) return;
+      // "Download as JPG/PNG" via PDF + x2t (no doctrenderer in the browser)
+      if (iframe.contentWindow) {
+        patchImageExport(iframe.contentWindow, (format) => server.expectImageExport(format));
+      }
+      notifyDocumentReady(
+        { title: server.getDocument().title || title, documentType },
+        () => isDirty.current,
+      );
+      let bridge: EditorBridge;
+      try {
+        bridge = new EditorBridge(iframe);
+      } catch (error) {
+        console.warn("[webmcp] editor bridge unavailable", error);
+        return;
+      }
+      webmcpRegistered = true;
+      const registered = registerOfficeTools({
+        bridge,
+        documentType,
+        getTitle: () => server.getDocument().title || title,
+        signal: controller.signal,
+      });
+      if (import.meta.env.DEV) {
+        // Dev helpers; `await runOfficeSmoke()` checks WebMCP against this editor.
+        Object.assign(window, {
+          editorBridge: bridge,
+          editorServer: server,
+          runOfficeSmoke: (options?: { exportFile?: boolean }) =>
+            import("@/utils/editor/webmcp.smoke").then((m) =>
+              m.runOfficeSmoke({ frame: iframe, bridge, documentType, ...options }),
+            ),
+        });
+        console.info(`[webmcp] Office tools ${registered ? "registered" : "skipped (no modelContext)"}`);
+      }
+    };
+
     const createEditor = () => {
       if (controller.signal.aborted) return;
       const doc = server.getDocument();
@@ -111,7 +162,7 @@ export function EditorPage() {
           title: doc.title,
           url: doc.url,
           permissions: {
-            edit: editing && doc.fileType !== "pdf",
+            edit: editing,
             chat: false,
             rename: editing,
             protect: editing,
@@ -146,6 +197,9 @@ export function EditorPage() {
         events: {
           onAppReady: () => {
             onAppReady();
+          },
+          onDocumentReady: () => {
+            onDocumentReady(doc.title, documentType);
           },
           onDocumentStateChange: (e: { data: boolean }) => {
             if (e.data) {
@@ -233,6 +287,7 @@ export function EditorPage() {
 
     return () => {
       controller.abort();
+      notifyDocumentClosed();
       apiScript?.removeEventListener("load", onScriptLoad);
       apiScript?.removeEventListener("error", onScriptError);
       MockSocket.off("connect", server.handleConnect);

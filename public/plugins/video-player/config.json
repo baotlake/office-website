@@ -1,0 +1,44 @@
+{
+  "name": "Video",
+  "nameLocale": {
+    "zh": "视频",
+    "ru": "Видео",
+    "de": "Video",
+    "fr": "Vidéo",
+    "es": "Vídeo"
+  },
+  "guid": "asc.{7E2C4A9B-3F51-4D8E-A6B0-9C1D2E3F4A5B}",
+  "version": "1.0.0",
+  "variations": [
+    {
+      "description": "Insert online videos (YouTube, Bilibili, Vimeo, MP4/WebM links) and play them in the editor. Double-click an inserted video to play it.",
+      "descriptionLocale": {
+        "zh": "插入在线视频（YouTube、哔哩哔哩、Vimeo、MP4/WebM 链接）并在编辑器中播放。双击已插入的视频即可播放。"
+      },
+      "url": "index.html",
+      "icons": ["icon.svg", "icon.svg"],
+      "icons2": [
+        {
+          "100%": { "normal": "icon.svg" },
+          "125%": { "normal": "icon.svg" },
+          "150%": { "normal": "icon.svg" },
+          "175%": { "normal": "icon.svg" },
+          "200%": { "normal": "icon.svg" }
+        }
+      ],
+      "isViewer": true,
+      "isDisplayedInViewer": false,
+      "EditorsSupport": ["word", "cell", "slide"],
+      "isVisual": true,
+      "isModal": true,
+      "isInsideMode": false,
+      "initDataType": "ole",
+      "isUpdateOleOnResize": false,
+      "buttons": [
+        { "text": "OK", "primary": true, "isViewer": false, "textLocale": { "zh": "确定" } },
+        { "text": "Close", "primary": false, "isViewer": true, "textLocale": { "zh": "关闭" } }
+      ],
+      "size": [800, 540]
+    }
+  ]
+}

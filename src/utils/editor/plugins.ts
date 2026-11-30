@@ -66,10 +66,17 @@ export function getPluginConfigUrl(name: string) {
   return `${pluginsBase}/${name}/config.json`;
 }
 
+/** Built-in OLE plugin that plays videos inserted by users or WebMCP tools. */
+export const VIDEO_PLAYER_GUID = "asc.{7E2C4A9B-3F51-4D8E-A6B0-9C1D2E3F4A5B}";
+
+export function getBuiltinPluginUrls() {
+  return [`${location.origin}/plugins/video-player/config.json`];
+}
+
 export function getPluginsData(list: string[]) {
   return {
     url: "",
-    pluginsData: list.map(getPluginConfigUrl),
+    pluginsData: [...getBuiltinPluginUrls(), ...list.map(getPluginConfigUrl)],
     autostart: [],
   };
 }

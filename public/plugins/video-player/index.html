@@ -1,0 +1,29 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Video</title>
+    <script src="https://office-plugins.ziziyi.com/v9/sdkjs-plugins/v1/plugins.js"></script>
+    <link rel="stylesheet" href="https://office-plugins.ziziyi.com/v9/sdkjs-plugins/v1/plugins.css" />
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body { display: flex; flex-direction: column; gap: 8px; padding: 10px; box-sizing: border-box; font: 12px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+      #bar { display: flex; gap: 6px; }
+      #url { flex: 1; height: 26px; padding: 0 6px; }
+      #stage { flex: 1; min-height: 0; background: #000; border-radius: 4px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #bbb; }
+      #stage iframe, #stage video { width: 100%; height: 100%; border: 0; background: #000; }
+      #stage audio { width: 90%; }
+      #hint { color: #888; min-height: 16px; }
+      #hint.error { color: #d9534f; }
+      #hint a { color: inherit; }
+    </style>
+  </head>
+  <body>
+    <div id="bar">
+      <input id="url" class="form-control" type="url" placeholder="https://www.youtube.com/watch?v=…  ·  https://www.bilibili.com/video/BV…  ·  https://…/video.mp4" />
+    </div>
+    <div id="stage"><span>Paste a video link to preview</span></div>
+    <div id="hint"></div>
+    <script src="player.js"></script>
+  </body>
+</html>

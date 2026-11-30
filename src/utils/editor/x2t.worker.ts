@@ -10,7 +10,7 @@ import { AvsFileType, X2tConvertParams, X2tConvertResult } from "./types";
  */
 
 // Base URL for x2t files - hardcoded since blob URL workers can't determine origin
-const BASE_URL = self.location.origin + "/x2t-1/";
+const BASE_URL = self.location.origin + "/x2t-2/";
 // const BASE_URL = self.location.origin + "/wasm/x2t/";
 
 let _x2t: Module | null = null;
@@ -129,6 +129,36 @@ function readMedia(): { [key: string]: Uint8Array<ArrayBuffer> } {
 }
 
 const xmlPath = "/working/params.xml";
+const fontDir = "/working/fonts/";
+// x2t looks for the renderer stream next to the input file
+const pdfBinPath = "/working/pdf.bin";
+// Edits to apply with m_bFromChanges, where DocumentServer puts them
+const changesDir = "/working/changes";
+const changesPath = changesDir + "/changes0.json";
+
+function removeFile(path: string) {
+  const x2t = getX2t();
+  try {
+    if (x2t.FS.analyzePath(path).exists) x2t.FS.unlink(path);
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+/** Replace the font directory content with the given files */
+function writeFonts(fonts?: { [key: string]: Uint8Array }) {
+  const x2t = getX2t();
+  for (const file of x2t.FS.readdir(fontDir)) {
+    if (file !== "." && file !== "..") removeFile(fontDir + file);
+  }
+  for (const [name, data] of Object.entries(fonts ?? {})) {
+    try {
+      x2t.FS.writeFile(fontDir + name, data);
+    } catch (err) {
+      console.error(name, err);
+    }
+  }
+}
 
 function writeInputs({
   fileFrom,
@@ -137,6 +167,9 @@ function writeInputs({
   formatTo,
   data,
   media,
+  noBase64,
+  changes,
+  thumbnail,
 }: X2tConvertParams) {
   const params = {
     m_sFileFrom: fileFrom,
@@ -145,13 +178,21 @@ function writeInputs({
     m_nFormatFrom: formatFrom,
     m_nFormatTo: formatTo,
     m_bIsPDFA: formatTo === AvsFileType.AVS_FILE_CROSSPLATFORM_PDFA,
-    m_bIsNoBase64: false,
-    m_sFontDir: "/working/fonts/",
+    m_bIsNoBase64: noBase64 ?? false,
+    m_bFromChanges: Boolean(changes?.byteLength),
+    m_sFontDir: fontDir,
   };
 
-  const content = Object.entries(params)
+  let content = Object.entries(params)
     .filter(([, v]) => v)
     .reduce((a, [k, v]) => a + `<${k}>${v}</${k}>\n`, "");
+  if (thumbnail) {
+    // Same shape as DocumentServer's TaskQueueDataConvert.m_oThumbnail
+    const t = Object.entries({ aspect: 2, first: true, ...thumbnail })
+      .filter(([, v]) => v !== undefined)
+      .reduce((a, [k, v]) => a + `<${k}>${v}</${k}>`, "");
+    content += `<m_oThumbnail>${t}</m_oThumbnail>\n`;
+  }
 
   const xml = `<?xml version="1.0" encoding="utf-8"?>
 <TaskQueueDataConvert
@@ -189,12 +230,28 @@ async function convert({
   formatFrom,
   formatTo,
   media,
+  fonts,
+  pdfBin,
+  noBase64,
+  changes,
+  thumbnail,
 }: X2tConvertParams): Promise<X2tConvertResult> {
   const fromPath = "/working/" + fileFrom;
   const toPath = "/working/" + fileTo;
   const files = [fromPath, toPath, xmlPath];
 
   const x2t = getX2t();
+
+  writeFonts(fonts);
+  removeFile(pdfBinPath);
+  if (pdfBin?.byteLength) {
+    x2t.FS.writeFile(pdfBinPath, pdfBin);
+  }
+  removeFile(changesPath);
+  if (changes?.byteLength) {
+    if (!x2t.FS.analyzePath(changesDir).exists) x2t.FS.mkdir(changesDir);
+    x2t.FS.writeFile(changesPath, changes);
+  }
 
   writeInputs({
     fileFrom: fromPath,
@@ -203,6 +260,9 @@ async function convert({
     formatTo,
     data,
     media,
+    noBase64,
+    changes,
+    thumbnail,
   });
 
   if (
@@ -265,6 +325,12 @@ async function convert({
   } catch (e) {
     console.error(e);
   }
+
+  // Fonts and pdf.bin are large; free them now rather than in the deferred
+  // cleanup, which could run after the next conversion has written its own
+  writeFonts();
+  removeFile(pdfBinPath);
+  removeFile(changesPath);
 
   // Read media files
   const outputMedia = readMedia();

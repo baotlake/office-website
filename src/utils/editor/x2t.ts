@@ -138,9 +138,15 @@ export class X2tConverter {
     data,
     fileFrom,
     fileTo,
+    formatFrom,
+    formatTo,
     media,
     fonts,
     themes,
+    pdfBin,
+    noBase64,
+    changes,
+    thumbnail,
   }: X2tConvertParams): Promise<X2tConvertResult> {
     await this.init();
 
@@ -158,9 +164,15 @@ export class X2tConverter {
       data: dataClone,
       fileFrom,
       fileTo,
+      formatFrom,
+      formatTo,
       media: cloneMap(media),
       fonts: cloneMap(fonts),
       themes: cloneMap(themes),
+      pdfBin: pdfBin?.slice(0),
+      noBase64,
+      changes: changes?.slice(0),
+      thumbnail,
     };
     return this.sendMessage<X2tConvertResult>("convert", payload);
   }

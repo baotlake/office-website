@@ -195,6 +195,21 @@ export interface X2tConvertParams {
   media?: { [key: string]: Uint8Array };
   fonts?: { [key: string]: Uint8Array };
   themes?: { [key: string]: Uint8Array };
+  /** Renderer stream the editor posts for PDF export; data is then Editor.bin */
+  pdfBin?: Uint8Array;
+  /**
+   * Image export settings (the "thumbnail" of a save command): format
+   * 1 bmp, 2 gif, 3 jpg, 4 png; aspect 2 keeps the page aspect; first=false
+   * renders every page (output is a zip).
+   */
+  thumbnail?: { format: number; aspect?: number; first?: boolean; width?: number; height?: number };
+  /** The editor posted binary data, not base64 (the request's nobase64 flag) */
+  noBase64?: boolean;
+  /**
+   * Edits to apply to the input file, as the editor posts them for a
+   * savefromorigin command (an edited PDF)
+   */
+  changes?: Uint8Array;
 }
 
 export interface X2tConvertResult {

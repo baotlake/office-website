@@ -1,4 +1,5 @@
 import { converter } from "./x2t";
+import { getExportFonts } from "./fonts";
 import { MockSocket } from "./socket";
 import {
   User,
@@ -6,6 +7,7 @@ import {
   AscSaveTypes,
   ServerOptions,
   DocumentType,
+  AvsFileType,
 } from "./types";
 import {
   getDocumentType,
@@ -14,6 +16,7 @@ import {
   normalizeFileType,
 } from "./utils";
 import { allPlugins, featuredPlugins, getPluginsData } from "./plugins";
+import { countZipEntries, type ImageExportFormat } from "./image-export";
 
 const blankDocumentFiles: Partial<Record<DocumentType, string>> = {
   [DocumentType.Word]: "/blank/docx-v1.bin",
@@ -33,8 +36,82 @@ function mergeBuffers(buffers: Uint8Array[]) {
   return mergedBuffer;
 }
 
+function startsWithText(data: Uint8Array, text: string) {
+  return (
+    data.length >= text.length &&
+    [...text].every((char, i) => data[i] === char.charCodeAt(0))
+  );
+}
+
+function isPdfData(data: Uint8Array) {
+  return startsWithText(data, "%PDF-");
+}
+
+/** Editor.bin starts with the document type: DOCY, XLSY or PPTY */
+function isEditorBin(data: Uint8Array) {
+  return ["DOCY", "XLSY", "PPTY"].some((magic) => startsWithText(data, magic));
+}
+
+const BLOB_PREFIX_UTF16 = [..."blob:"].flatMap((char) => [char.charCodeAt(0), 0]);
+
+/**
+ * The editor draws images from the URLs it was given, which are blob: URLs
+ * that x2t cannot read. In the renderer stream each one is a UTF-16LE string
+ * after its int32 byte length; swap it for the media path x2t can find.
+ */
+function replaceBlobUrls(stream: Uint8Array, paths: Map<string, string>) {
+  const view = new DataView(stream.buffer, stream.byteOffset, stream.byteLength);
+  const parts: Uint8Array[] = [];
+  let copied = 0;
+  for (let i = 4; i + BLOB_PREFIX_UTF16.length <= stream.length; i++) {
+    if (!BLOB_PREFIX_UTF16.every((byte, j) => stream[i + j] === byte)) continue;
+    const length = view.getInt32(i - 4, true);
+    if (length <= 0 || length % 2 || i + length > stream.length) continue;
+    let url = "";
+    for (let k = 0; k < length; k += 2) {
+      url += String.fromCharCode(stream[i + k]! | (stream[i + k + 1]! << 8));
+    }
+    const path = paths.get(url);
+    if (!path) continue;
+
+    const replacement = new Uint8Array(4 + path.length * 2);
+    const replacementView = new DataView(replacement.buffer);
+    replacementView.setInt32(0, path.length * 2, true);
+    for (let k = 0; k < path.length; k++) {
+      replacementView.setUint16(4 + k * 2, path.charCodeAt(k), true);
+    }
+    parts.push(stream.subarray(copied, i - 4), replacement);
+    copied = i + length;
+    i = copied - 1;
+  }
+  if (!parts.length) return stream;
+  return mergeBuffers([...parts, stream.subarray(copied)]);
+}
+
 function randomId() {
   return Math.random().toString(36).substring(2, 9);
+}
+
+const IMAGE_EXT: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/gif": "gif",
+  "image/bmp": "bmp",
+  "image/svg+xml": "svg",
+  "image/webp": "webp",
+  "image/tiff": "tiff",
+  "image/x-icon": "ico",
+};
+
+/** Downloads an image the editor asked the server to fetch (data:, blob: or http(s) URL). */
+async function fetchImage(url: string) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const type = (res.headers.get("content-type") || "").split(";")[0]!.trim();
+  const fromUrl = /\.(png|jpe?g|gif|bmp|svg|webp|tiff?)(?:[?#]|$)/i.exec(url)?.[1];
+  const ext = IMAGE_EXT[type] || fromUrl?.toLowerCase().replace("jpeg", "jpg") || "png";
+  return { data: new Uint8Array(await res.arrayBuffer()), ext };
 }
 
 function getUrl(data: Uint8Array, type?: string) {
@@ -275,6 +352,57 @@ export class EditorServer {
     }
   }
 
+  /** Set by the editor patch right before an image download (sent as PDF). */
+  private pendingImageExport: ImageExportFormat | null = null;
+
+  expectImageExport(format: ImageExportFormat) {
+    this.pendingImageExport = format;
+  }
+
+  /** Rasterizes a PDF with x2t: one image for a single page, else a zip. */
+  private async pdfToImages(pdf: Uint8Array, { format, ext }: ImageExportFormat) {
+    const convert = (fileTo: string, formatTo: number, first: boolean) =>
+      converter.convert({
+        data: pdf.slice().buffer,
+        fileFrom: "from.pdf",
+        fileTo,
+        formatTo,
+        thumbnail: { format, aspect: 2, first },
+      });
+    const zip = (await convert("doc.zip", AvsFileType.AVS_FILE_IMAGE, false)).output;
+    if (!zip || !countZipEntries(zip)) return null;
+    if (countZipEntries(zip) > 1) return { output: zip, ext: "zip" };
+    const single = {
+      png: AvsFileType.AVS_FILE_IMAGE_PNG,
+      jpg: AvsFileType.AVS_FILE_IMAGE_JPG,
+      bmp: AvsFileType.AVS_FILE_IMAGE_BMP,
+      gif: AvsFileType.AVS_FILE_IMAGE_GIF,
+    }[ext];
+    const image = (await convert("doc." + ext, single, true)).output;
+    return image?.length ? { output: image, ext } : { output: zip, ext: "zip" };
+  }
+
+  private async handleImageUrls(urls: string[]) {
+    const stamp = Date.now();
+    const results = await Promise.all(
+      urls.map(async (url, i) => {
+        try {
+          const { data, ext } = await fetchImage(url);
+          const name = `img_${stamp}_${i}.${ext}`;
+          return { path: "media/" + name, url: this.addMedia(name, data) };
+        } catch (error) {
+          // Typically a cross-origin URL without CORS headers.
+          console.warn("[server] could not fetch image", url.slice(0, 120), error);
+          return { path: "error", url: "error" };
+        }
+      }),
+    );
+    this.send({
+      type: "documentOpen",
+      data: { type: "imgurls", status: "ok", data: { urls: results, error: 0 } },
+    });
+  }
+
   private addMedia(name: string, data: Uint8Array) {
     const pathname = "media/" + name;
     const url = getUrl(data);
@@ -425,6 +553,33 @@ export class EditorServer {
         }
         break;
       }
+      case "openDocument": {
+        // Editor asks the "server" to download external images (pasted HTML,
+        // Api.CreateImage with a URL, …) and store them as document media.
+        const message = (msg as unknown as { message?: { c?: string; data?: unknown } })
+          .message;
+        if (message?.c === "imgurls" && Array.isArray(message.data)) {
+          void this.handleImageUrls(message.data as string[]);
+        }
+        break;
+      }
+      case "rpc": {
+        const rpc = msg as unknown as {
+          responseKey: number;
+          data?: { type?: string; data?: string[] };
+        };
+        if (rpc.data?.type === "pathurls") {
+          send({
+            type: "rpc",
+            responseKey: rpc.responseKey,
+            data: {
+              status: "ok",
+              data: (rpc.data.data || []).map((path) => this.urlsMap.get(path) || path),
+            },
+          });
+        }
+        break;
+      }
       case "isSaveLock":
         send({
           type: "saveLock",
@@ -464,6 +619,72 @@ export class EditorServer {
     }
   }
 
+  /**
+   * The editor posts one of:
+   * - a PDF, when the document is already one
+   * - edits to an opened PDF (savefromorigin), applied to the original file
+   * - Editor.bin, which x2t lays out itself
+   * - a renderer stream of the laid-out pages, converted together with the
+   *   document's Editor.bin
+   */
+  private async exportPdf(
+    input: Uint8Array,
+    { noBase64, fromOrigin }: { noBase64: boolean; fromOrigin: boolean },
+  ): Promise<Uint8Array | null> {
+    if (isPdfData(input)) return input;
+
+    const media = Object.fromEntries(this.fsMap);
+    // An opened PDF keeps the PDF itself as Editor.bin
+    const original = this.fsMap.get("Editor.bin");
+    let result;
+    if (fromOrigin && original && isPdfData(original)) {
+      // Same layout as DocumentServer: origin.pdf plus changes/changes0.json
+      result = await converter.convert({
+        data: original.slice().buffer,
+        fileFrom: "origin.pdf",
+        fileTo: "output.pdf",
+        formatTo: AvsFileType.AVS_FILE_CROSSPLATFORM_PDF,
+        media,
+        fonts: await getExportFonts(input),
+        noBase64,
+        changes: input,
+      });
+    } else if (isEditorBin(input)) {
+      result = await converter.convert({
+        data: input.slice().buffer,
+        fileFrom: "from.bin",
+        fileTo: "doc.pdf",
+        formatTo: AvsFileType.AVS_FILE_CROSSPLATFORM_PDF,
+        media,
+        fonts: await getExportFonts(input),
+      });
+    } else {
+      const editorBin = this.fsMap.get("Editor.bin");
+      if (!editorBin || !isEditorBin(editorBin)) {
+        console.error("[server] PDF export is not supported for this document");
+        return null;
+      }
+      const mediaPaths = new Map(
+        [...this.urlsMap].map(([path, url]) => [url, path]),
+      );
+      result = await converter.convert({
+        data: editorBin.slice().buffer,
+        fileFrom: "output.bin",
+        fileTo: "output.pdf",
+        media,
+        fonts: await getExportFonts(input),
+        pdfBin: replaceBlobUrls(input, mediaPaths),
+        noBase64,
+      });
+    }
+
+    if (!result.output || !isPdfData(result.output)) {
+      console.error("[server] x2t did not produce a PDF");
+      return null;
+    }
+    return result.output;
+  }
+
   async handleRequest(req: Request) {
     const u = new URL(req.url);
 
@@ -476,28 +697,42 @@ export class EditorServer {
 
       console.log("downloadAs -> ", cmd, buffer);
 
-      const fileTo = "doc." + cmd.title.split(".").pop();
-      let formatTo = cmd.outputformat;
-      if (!formatTo && fileTo.endsWith(".pdf")) {
-        formatTo = 513;
-      }
+      // Saving an opened PDF yields a PDF, even when the editor names another
+      // format (its Save button asks for docx)
+      const isPdfSave = cmd.c === "savefromorigin" && cmd.format === "pdf";
+      const fileTo = isPdfSave ? "doc.pdf" : "doc." + cmd.title.split(".").pop();
+      const fileName = isPdfSave
+        ? cmd.title.replace(/\.[^.]*$/, "") + ".pdf"
+        : cmd.title;
+      const formatTo = cmd.outputformat;
 
+      const fromOrigin = cmd.c === "savefromorigin";
+      // An image download that the editor patch turned into a PDF download
+      const imageExport = fileTo.endsWith(".pdf") && !isPdfSave ? this.pendingImageExport : null;
+      this.pendingImageExport = null;
+      let downloadName = fileName;
       const download = async () => {
         const input = mergeBuffers(this.downloadParts);
-        let fileFrom = "from.bin";
-        if (cmd.format == "pdf") {
-          fileFrom = "from.pdf";
-        }
-
-        let { output } = await converter.convert({
-          data: input.buffer,
-          fileFrom: fileFrom,
-          fileTo: fileTo,
-          formatTo: formatTo,
-          media: Object.fromEntries(this.fsMap),
-        });
-        if (!output && cmd.format == "pdf") {
-          output = input;
+        let output: Uint8Array | null;
+        if (fileTo.endsWith(".pdf")) {
+          output = await this.exportPdf(input, {
+            // Missing means base64, as in older editors
+            noBase64: cmd.nobase64 === true,
+            fromOrigin,
+          });
+          if (output && imageExport) {
+            const images = await this.pdfToImages(output, imageExport);
+            output = images?.output ?? null;
+            if (images) downloadName = fileName.replace(/\.[^.]*$/, "") + "." + images.ext;
+          }
+        } else {
+          ({ output } = await converter.convert({
+            data: input.buffer,
+            fileFrom: cmd.format == "pdf" ? "from.pdf" : "from.bin",
+            fileTo: fileTo,
+            formatTo: formatTo,
+            media: Object.fromEntries(this.fsMap),
+          }));
         }
         if (!output) {
           console.error("Conversion failed");
@@ -508,7 +743,7 @@ export class EditorServer {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = cmd.title || "test.docx";
+        a.download = downloadName || "test.docx";
         a.click();
         URL.revokeObjectURL(url);
 
@@ -544,11 +779,12 @@ export class EditorServer {
         send({
           type: "documentOpen",
           data: {
-            type: "save",
-            // status: "ok",
+            // The editor only accepts a result whose type is the command it
+            // sent: "save", or "savefromorigin" for an edited PDF
+            type: cmd.c,
             status: result.status,
             data: "data:,",
-            filetype: "pptx",
+            filetype: fileTo.split(".").pop(),
           },
         });
       }, 100);
@@ -572,7 +808,7 @@ export class EditorServer {
     if (u.pathname == "/plugins.json") {
       const state = this.options.getState?.();
       if (state?.plugins == "none") {
-        return Response.json({ url: "", pluginsData: [], autostart: [] });
+        return Response.json(getPluginsData([]));
       }
       if (state?.plugins == "all") {
         return Response.json(getPluginsData(allPlugins));

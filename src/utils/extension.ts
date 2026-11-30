@@ -19,6 +19,11 @@ export function getExtensionId(): string | null {
   );
 }
 
+/** ext://<extension id>/... names the extension that holds the file. */
+function getExtUrlId(url: string): string | null {
+  return url.match(/^ext:\/\/([^/?#]+)\//)?.[1] ?? null;
+}
+
 /**
  * Check if the browser extension is available.
  */
@@ -77,7 +82,7 @@ export function createExtensionLoader(options: {
    */
   const tryDirect = async (): Promise<void> => {
     if (!pendingUrl) throw new Error("No pending request");
-    if (pendingUrl.startsWith("file://")) {
+    if (/^(file|ext):\/\//.test(pendingUrl)) {
       throw new Error("Cannot open local files without the extension");
     }
     const resp = await fetch(pendingUrl, { signal });
@@ -126,11 +131,11 @@ export function extensionFetch(
 ): Promise<Response> {
   const url = input instanceof Request ? input.url : String(input);
   const signal = init?.signal;
-  const extId = getExtensionId();
+  const extId = url.startsWith("ext://") ? getExtUrlId(url) : getExtensionId();
 
   if (!extId) {
     return Promise.reject(
-      new TypeError("Office extension is not installed"),
+      new TypeError("Office extension is not available"),
     );
   }
 

@@ -10,6 +10,7 @@ import { I18nProvider } from "@/components/i18n-provider";
 import { MainLayout } from "@/components/main/main-layout";
 import { ProgressProvider } from "@/components/progress-provider";
 import { PwaProvider } from "@/components/pwa-provider";
+import { WebMcpAppTools } from "@/components/webmcp/app-tools";
 import stylesheet from "@/styles/app.css?url";
 
 const jsonLd = {
@@ -121,6 +122,7 @@ gtag('config', 'G-EFLBPT6TS8');
           <I18nProvider>
             <PwaProvider>
               <Outlet />
+              <WebMcpAppTools />
             </PwaProvider>
           </I18nProvider>
         </ProgressProvider>
