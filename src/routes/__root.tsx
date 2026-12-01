@@ -6,11 +6,11 @@ import {
   createRootRoute,
 } from "@tanstack/react-router";
 import { ArrowLeft, FileQuestion } from "lucide-react";
-import { I18nProvider } from "@/components/i18n-provider";
 import { MainLayout } from "@/components/main/main-layout";
 import { ProgressProvider } from "@/components/progress-provider";
 import { PwaProvider } from "@/components/pwa-provider";
 import { WebMcpAppTools } from "@/components/webmcp/app-tools";
+import { baseLocale } from "@/paraglide/runtime.js";
 import stylesheet from "@/styles/app.css?url";
 
 const jsonLd = {
@@ -97,7 +97,7 @@ function NotFoundPage() {
 
 function RootDocument() {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={baseLocale} suppressHydrationWarning>
       <head>
         <HeadContent />
         <script dangerouslySetInnerHTML={{ __html: preloadThemeScript }} />
@@ -119,12 +119,10 @@ gtag('config', 'G-EFLBPT6TS8');
       </head>
       <body>
         <ProgressProvider>
-          <I18nProvider>
-            <PwaProvider>
-              <Outlet />
-              <WebMcpAppTools />
-            </PwaProvider>
-          </I18nProvider>
+          <PwaProvider>
+            <Outlet />
+            <WebMcpAppTools />
+          </PwaProvider>
         </ProgressProvider>
         <Scripts />
       </body>

@@ -10,7 +10,8 @@ import {
   User,
 } from "lucide-react";
 import * as Illustration from "@/components/svg";
-import { useLingui } from "@lingui/react/macro";
+import { m } from "@/paraglide/messages.js";
+import { useLocale } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { languages, LocaleName, LocaleExtend, Language } from "@ziziyi/utils";
 import {
@@ -24,6 +25,8 @@ import { Input } from "@/components/ui/input";
 import { OfficeTheme } from "@/utils/editor/types";
 import { isDarkTheme } from "@/utils/utils";
 import { usePageTitle } from "@/hooks/use-page-title";
+import { LocalFontsSetting } from "@/components/main/local-fonts-setting";
+import { AddedFontsSetting } from "@/components/main/added-fonts-setting";
 
 // Get display name for a language code
 function getLanguageLabel(code: Language): string {
@@ -42,8 +45,8 @@ const sortedLanguages = [
 ];
 
 export function SettingsView() {
-  const { t } = useLingui();
-  usePageTitle(t`Settings — ZIZIYI Office`);
+  useLocale();
+  usePageTitle(m.settings_page_title());
   const { name, language, theme, plugins, setState } = useAppStore();
 
   const themes: {
@@ -53,33 +56,33 @@ export function SettingsView() {
   }[] = [
     {
       id: "theme-white",
-      label: t`Modern Light`,
+      label: m.modern_light(),
       Illustration: Illustration.ModernLight,
     },
     {
       id: "theme-light",
-      label: t`Light`,
+      label: m.light(),
       Illustration: Illustration.Light,
     },
 
     {
       id: "theme-classic-light",
-      label: t`Classic Light`,
+      label: m.classic_light(),
       Illustration: Illustration.ClassicLight,
     },
     {
       id: "theme-night",
-      label: t`Modern Dark`,
+      label: m.modern_dark(),
       Illustration: Illustration.ModernDark,
     },
     {
       id: "theme-dark",
-      label: t`Dark`,
+      label: m.dark(),
       Illustration: Illustration.Dark,
     },
     {
       id: "theme-contrast-dark",
-      label: t`High Contrast`,
+      label: m.high_contrast(),
       Illustration: Illustration.ContrastDark,
     },
   ];
@@ -98,9 +101,9 @@ export function SettingsView() {
   return (
     <div className="max-w-4xl mx-auto space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="space-y-2">
-        <h1 className="text-3xl font-bold tracking-tight">{t`Settings`}</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{m.settings()}</h1>
         <p className="text-text-secondary">
-          {t`Configure your name, preferred language, and editor theme.`}
+          {m.settings_description()}
         </p>
       </div>
 
@@ -109,7 +112,7 @@ export function SettingsView() {
         <section className="space-y-4">
           <div className="flex items-center gap-2 text-lg font-semibold">
             <User className="w-5 h-5 text-primary" />
-            <h2>{t`Profile`}</h2>
+            <h2>{m.profile()}</h2>
           </div>
           <div>
             <Input
@@ -117,8 +120,8 @@ export function SettingsView() {
               type="text"
               value={name}
               onChange={(event) => setState({ name: event.target.value })}
-              placeholder={t`Name`}
-              aria-label={t`Name`}
+              placeholder={m.name()}
+              aria-label={m.name()}
               className="w-80"
             />
           </div>
@@ -128,14 +131,14 @@ export function SettingsView() {
         <section className="space-y-4">
           <div className="flex items-center gap-2 text-lg font-semibold">
             <Globe className="w-5 h-5 text-primary" />
-            <h2>{t`Language`}</h2>
+            <h2>{m.language()}</h2>
           </div>
           <Select
             value={language}
             onValueChange={(value) => setState({ language: value as Language })}
           >
             <SelectTrigger className="w-80">
-              <SelectValue placeholder={t`Select language`}>
+              <SelectValue placeholder={m.select_language()}>
                 {getLanguageLabel(language)}
               </SelectValue>
             </SelectTrigger>
@@ -164,7 +167,7 @@ export function SettingsView() {
         <section className="space-y-4">
           <div className="flex items-center gap-2 text-lg font-semibold">
             <Palette className="w-5 h-5 text-primary" />
-            <h2>{t`Editor Theme`}</h2>
+            <h2>{m.editor_theme()}</h2>
           </div>
           <div className="grid grid-cols-2 min-[450px]:grid-cols-3 gap-3">
             {themes.map((t) => (
@@ -205,13 +208,13 @@ export function SettingsView() {
         <section className="space-y-4">
           <div className="flex items-center gap-2 text-lg font-semibold">
             <Puzzle className="w-5 h-5 text-primary" />
-            <h2>{t`Plugins`}</h2>
+            <h2>{m.plugins()}</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {[
-              { id: "featured", label: t`Load Featured Plugins`, icon: Star },
-              { id: "all", label: t`Load All Plugins`, icon: Layers },
-              { id: "none", label: t`Disable Plugins`, icon: ShieldOff },
+              { id: "featured", label: m.load_featured_plugins(), icon: Star },
+              { id: "all", label: m.load_all_plugins(), icon: Layers },
+              { id: "none", label: m.disable_plugins(), icon: ShieldOff },
             ].map((mode) => (
               <button
                 key={mode.id}
@@ -248,11 +251,15 @@ export function SettingsView() {
             ))}
           </div>
         </section>
+
+        <LocalFontsSetting />
+
+        <AddedFontsSetting />
       </div>
 
       <div className="p-6 bg-yellow-50/50 dark:bg-yellow-900/10 border border-yellow-100 dark:border-yellow-900/30 rounded-2xl">
         <p className="text-sm text-yellow-800 dark:text-yellow-200/80 leading-relaxed">
-          {t`Changing these settings will affect the OnlyOffice editor interface. Some changes may require reloading the editor to take full effect.`}
+          {m.settings_editor_note()}
         </p>
       </div>
     </div>

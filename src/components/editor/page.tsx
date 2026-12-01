@@ -16,6 +16,7 @@ import { getEditorServer } from "@/utils/editor/session";
 import { EditorBridge } from "@/utils/editor/bridge";
 import { registerOfficeTools } from "@/utils/editor/webmcp";
 import { patchImageExport } from "@/utils/editor/image-export";
+import { getLocalFontCatalog, getMergedFonts, installFontHooks, prepareEditorFonts, whenPageVisible } from "@/utils/editor/local-fonts";
 import { notifyDocumentClosed, notifyDocumentReady } from "@/utils/app-tools";
 
 export function EditorPage() {
@@ -76,7 +77,7 @@ export function EditorPage() {
         throw new Error("Iframe not loaded");
       }
 
-      const xhr = createXHRProxy(win.XMLHttpRequest);
+      const xhr = createXHRProxy(win.XMLHttpRequest, () => win.document.baseURI);
       const fetchProxy = createFetchProxy(win);
       const WorkerConstructor = win.Worker;
 
@@ -110,6 +111,9 @@ export function EditorPage() {
         'iframe[name="frameEditor"]',
       );
       if (!iframe) return;
+      if (getLocalFontCatalog() && !getMergedFonts()) {
+        console.warn("[local-fonts] the editor read its font list before the device fonts were added");
+      }
       // "Download as JPG/PNG" via PDF + x2t (no doctrenderer in the browser)
       if (iframe.contentWindow) {
         patchImageExport(iframe.contentWindow, (format) => server.expectImageExport(format));
@@ -220,6 +224,11 @@ export function EditorPage() {
         width: "100%",
         height: "100%",
       });
+      // Device fonts: api.js sets the frame's src before inserting it, so the
+      // frame's initial window is reused by the editor page and hooks set on
+      // it now are in place when the editor loads AllFonts.js.
+      const frame = document.querySelector<HTMLIFrameElement>('iframe[name="frameEditor"]');
+      if (frame?.contentWindow && getLocalFontCatalog()) installFontHooks(frame.contentWindow);
       Object.assign(window, {
         editor,
       });
@@ -256,6 +265,18 @@ export function EditorPage() {
     };
 
     const init = async () => {
+      // Added font files and device fonts (only with an existing permission
+      // grant) must be listed before the editor page reads its font catalog
+      // (AllFonts.js): read them while the document opens.
+      // Device fonts can only be read in a visible page: a document opened in
+      // a background tab waits until it is shown (the time limit starts then).
+      const device = useAppStore.getState().localFonts;
+      const fontsReady = (device ? whenPageVisible() : Promise.resolve()).then(() =>
+        Promise.race([
+          prepareEditorFonts({ device }).then(() => true, () => true),
+          new Promise<false>((resolve) => setTimeout(() => resolve(false), 3000)),
+        ]),
+      );
       if (newDoc) {
         await server.openNew(newDoc, { signal: controller.signal });
       } else if (fileUrl && !fileId) {
@@ -276,6 +297,8 @@ export function EditorPage() {
       } else if (!server.hasDocument()) {
         await server.openNew(undefined, { signal: controller.signal });
       }
+      if (!(await fontsReady)) console.warn("[local-fonts] reading fonts took over 3 s; opening without them");
+      if (controller.signal.aborted) return;
       loadEditor();
     };
 

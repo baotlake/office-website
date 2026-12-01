@@ -2,7 +2,7 @@
  * Extension integration - fetch files via the browser extension's proxy.html iframe
  *
  * Requests are multiplexed by ID to support concurrent fetches.
- * Supports file:// URLs and cross-origin http(s) URLs.
+ * Supports file://, ext://, and cross-origin http(s) URLs.
  */
 
 // Set to the actual Chrome Web Store URL once the extension is published.
@@ -21,7 +21,7 @@ export function getExtensionId(): string | null {
 
 /** ext://<extension id>/... names the extension that holds the file. */
 function getExtUrlId(url: string): string | null {
-  return url.match(/^ext:\/\/([^/?#]+)\//)?.[1] ?? null;
+  return url.match(/^ext:\/\/([a-p]{32})\//)?.[1] ?? null;
 }
 
 /**
@@ -50,7 +50,7 @@ export function createExtensionLoader(options: {
   let resolvePending: ((buf: ArrayBuffer) => void) | null = null;
 
   const loader = async (url: string): Promise<ArrayBuffer> => {
-    if (isExtensionAvailable()) {
+    if (url.startsWith("ext://") || isExtensionAvailable()) {
       const resp = await extensionFetch(url, { signal });
       return resp.arrayBuffer();
     }
@@ -123,7 +123,7 @@ let idCounter = 0;
 /**
  * Fetch a URL via the extension's proxy iframe.
  * API compatible with the standard fetch(), returns a Response object.
- * Supports file:// URLs and cross-origin http(s) URLs.
+ * Supports file://, ext://, and cross-origin http(s) URLs.
  */
 export function extensionFetch(
   input: string | URL | Request,

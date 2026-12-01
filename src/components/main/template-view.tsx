@@ -8,7 +8,8 @@ import {
   Presentation,
   Loader2,
 } from "lucide-react";
-import { useLingui } from "@lingui/react/macro";
+import { m } from "@/paraglide/messages.js";
+import { useLocale } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import type { Template } from "@/utils/templates";
@@ -19,8 +20,8 @@ export function TemplateView({
 }: {
   initialTemplates: Template[];
 }) {
-  const { t } = useLingui();
-  usePageTitle(t`Free Office Templates — Word, Excel & PowerPoint | ZIZIYI Office`);
+  useLocale();
+  usePageTitle(m.template_page_title());
   const [searchQuery, setSearchQuery] = useState("");
   const [activeType, setActiveType] = useState("All");
   const [activeCategory, setActiveCategory] = useState("All");
@@ -46,10 +47,10 @@ export function TemplateView({
   };
 
   const types = [
-    { name: t`All`, icon: Files, key: "All" },
-    { name: t`Word`, icon: FileText, key: "Word" },
-    { name: t`Excel`, icon: Table, key: "Excel" },
-    { name: t`PowerPoint`, icon: Presentation, key: "PowerPoint" },
+    { name: m.all(), icon: Files, key: "All" },
+    { name: m.word(), icon: FileText, key: "Word" },
+    { name: m.excel(), icon: Table, key: "Excel" },
+    { name: m.powerpoint(), icon: Presentation, key: "PowerPoint" },
   ];
 
   const categories = [
@@ -89,10 +90,10 @@ export function TemplateView({
       <section className="flex flex-col items-center">
         <div className="flex flex-col gap-2 mb-8 text-center max-w-2xl mx-auto">
           <h2 className="text-3xl font-bold tracking-tight">
-            {t`Template Library`}
+            {m.template_library()}
           </h2>
           <p className="text-text-secondary">
-            {t`Professional designs tailored for your productivity needs.`}
+            {m.templates_description()}
           </p>
         </div>
 
@@ -101,7 +102,7 @@ export function TemplateView({
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-text-secondary" />
           <input
             type="text"
-            placeholder={t`Search for templates (e.g. 'Resume', 'Report', 'Pitch')...`}
+            placeholder={m.search_templates()}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full pl-12 pr-6 py-4 bg-card border border-border rounded-2xl shadow-sm focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all text-base"
@@ -142,7 +143,7 @@ export function TemplateView({
                     : "bg-card border-border text-text-secondary hover:border-foreground hover:text-foreground",
                 )}
               >
-                {cat === "All" ? t`All` : cat}
+                {cat === "All" ? m.all() : cat}
               </button>
             ))}
           </div>
@@ -211,7 +212,7 @@ export function TemplateView({
                 <Search className="w-8 h-8 text-text-secondary" />
               </div>
               <p className="text-text-secondary font-medium">
-                {t`No templates found matching your criteria.`}
+                {m.no_templates_found()}
               </p>
               <button
                 onClick={() => {
@@ -221,7 +222,7 @@ export function TemplateView({
                 }}
                 className="text-primary text-sm font-bold hover:underline"
               >
-                {t`Clear all filters`}
+                {m.clear_all_filters()}
               </button>
             </div>
           )}

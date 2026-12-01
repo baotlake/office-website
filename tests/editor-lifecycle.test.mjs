@@ -38,7 +38,9 @@ const { EditorPage } = await bundle("src/components/editor/page.tsx", "page.mjs"
     export const useState = () => [false, () => {}];`,
   "react/jsx-runtime": "export const jsx=()=>({}),jsxs=jsx,Fragment='fragment';",
   "@/store": `
-    export const useAppStore = fn => fn({theme: 'theme-white'});
+    export const useAppStore = Object.assign(fn => fn({theme: 'theme-white'}), {
+      getState: () => ({ localFonts: false }),
+    });
     export const useResolvedLanguage = () => 'en';
     export const useHasHydrated = () => true;`,
   "@/utils/editor/utils": `

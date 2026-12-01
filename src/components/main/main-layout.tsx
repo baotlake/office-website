@@ -10,8 +10,10 @@ import { MobileNav } from "@/components/main/mobile-nav";
 import { ExtensionPrompt } from "@/components/extension-prompt";
 import { isDarkTheme } from "@/utils/utils";
 import { EditorPreload } from "@/components/editor/preload";
+import { useSyncLanguagePreference } from "@/i18n";
 
 export function MainLayout({ children }: { children: React.ReactNode }) {
+  useSyncLanguagePreference();
   const navigate = useNavigate();
   const pathname = useRouterState({
     select: (state) => state.location.pathname,

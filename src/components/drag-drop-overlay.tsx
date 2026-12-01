@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { Trans, useLingui } from "@lingui/react/macro";
+import { m } from "@/paraglide/messages.js";
+import { useLocale } from "@/i18n";
 
 interface DragDropOverlayProps {
   onFileDrop: (file: File, handle?: FileSystemFileHandle) => void;
 }
 
 export function DragDropOverlay({ onFileDrop }: DragDropOverlayProps) {
-  const { t } = useLingui();
+  useLocale();
   const [isDragging, setIsDragging] = useState(false);
   const dragCounter = useRef(0);
 
@@ -119,10 +120,10 @@ export function DragDropOverlay({ onFileDrop }: DragDropOverlayProps) {
           </div>
           <div className="text-center">
             <h3 className="text-5xl font-bold text-white mb-4 drop-shadow-lg">
-              <Trans>Drop to Open</Trans>
+              {m.drop_to_open()}
             </h3>
             <p className="text-2xl text-white/90 drop-shadow">
-              {t`Word, Excel, PowerPoint & more`}
+              {m.drag_drop_formats()}
             </p>
           </div>
         </div>

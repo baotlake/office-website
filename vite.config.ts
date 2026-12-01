@@ -3,7 +3,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { lingui } from "@lingui/vite-plugin";
+import { paraglideVitePlugin } from "@inlang/paraglide-js";
 import { build as esbuild } from "esbuild";
 import type { Plugin } from "vite";
 
@@ -71,6 +71,13 @@ export default defineConfig({
   plugins: [
     x2tDevHeaders(),
     x2tClassicWorkerDevBundle(),
+    paraglideVitePlugin({
+      project: "./project.inlang",
+      outdir: "./src/paraglide",
+      outputStructure: "message-modules",
+      strategy: ["baseLocale"],
+      emitTsDeclarations: true,
+    }),
     tanstackStart({
       prerender: {
         enabled: true,
@@ -95,12 +102,7 @@ export default defineConfig({
         },
       ],
     }),
-    react({
-      babel: {
-        plugins: ["@lingui/babel-plugin-lingui-macro"],
-      },
-    }),
-    lingui(),
+    react(),
     tsconfigPaths(),
     tailwindcss(),
   ],

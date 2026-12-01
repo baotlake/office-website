@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { OpenView } from "@/components/main/open-view";
 import { MainLayout } from "@/components/main/main-layout";
 import { getRecommendedTemplates } from "@/utils/templates";
-import { t } from "@lingui/core/macro";
+import { m } from "@/paraglide/messages.js";
 
 const ogImageUrl = "https://office.ziziyi.com/og.png";
 
@@ -10,7 +10,7 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       {
-        title: t`Free Online Office Editor — Open & Edit Word, Excel, PowerPoint | ZIZIYI`,
+        title: m.home_meta_title(),
       },
       {
         name: "description",

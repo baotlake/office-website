@@ -7,7 +7,14 @@ export interface XHRMiddleware {
  * @param BaseXHR The original XMLHttpRequest class
  * @returns The enhanced XMLHttpRequest class
  */
-export function createXHRProxy(BaseXHR = globalThis.XMLHttpRequest) {
+export function createXHRProxy(
+  BaseXHR = globalThis.XMLHttpRequest,
+  /**
+   * Base URL for relative request URLs: the document the XHRs belong to (an
+   * editor frame with its own <base href>), not the page creating the proxy.
+   */
+  getBaseURI?: () => string,
+) {
   return class ProxyXMLHttpRequest extends BaseXHR {
     private static _middlewares: XHRMiddleware[] = [];
 
@@ -95,7 +102,8 @@ export function createXHRProxy(BaseXHR = globalThis.XMLHttpRequest) {
           reqInit.credentials = "include";
         }
 
-        request = new Request(this._requestUrl, reqInit);
+        const url = getBaseURI ? new URL(this._requestUrl, getBaseURI()).href : this._requestUrl;
+        request = new Request(url, reqInit);
         console.log("ProxyXHR created request:", {
           url: this._requestUrl,
           method: request.method,

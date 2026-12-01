@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { FolderOpen, Clock, X, Loader2 } from "lucide-react";
-import { useLingui } from "@lingui/react/macro";
+import { m } from "@/paraglide/messages.js";
+import { useLocale } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { FilePickerCard } from "@/components/file-picker-card";
 import { DocumentIcon } from "@/components/document-icon";
@@ -22,9 +23,9 @@ export function OpenView({
 }: {
   recommendedTemplates: Template[];
 }) {
-  const { t } = useLingui();
+  useLocale();
   usePageTitle(
-    t`Free Online Office Editor — Word, Excel, PowerPoint | ZIZIYI`,
+    m.home_page_title(),
   );
   const [recentFiles, setRecentFiles] = useState<RecentFileRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -113,17 +114,17 @@ export function OpenView({
   const newDocTypes = [
     {
       type: "docx",
-      label: t`Document`,
+      label: m.document(),
     },
     {
       type: "xlsx",
-      label: t`Spreadsheet`,
+      label: m.spreadsheet(),
     },
     {
       type: "pptx",
-      label: t`Presentation`,
+      label: m.presentation(),
     },
-    { type: "pdf", label: t`PDF` },
+    { type: "pdf", label: m.pdf() },
   ];
 
   return (
@@ -136,7 +137,7 @@ export function OpenView({
       {/* Quick Start Section with a more compact layout */}
       <section>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold">{t`New`}</h2>
+          <h2 className="text-lg font-bold">{m.new()}</h2>
         </div>
         <div className="grid grid-cols-2 md:flex md:flex-nowrap items-stretch gap-3 mb-4">
           {newDocTypes.map(({ type, label }) => {
@@ -171,12 +172,12 @@ export function OpenView({
       {/* Common Templates */}
       <section>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold">{t`Recommended`}</h2>
+          <h2 className="text-lg font-bold">{m.recommended()}</h2>
           <button
             onClick={() => navigate({ to: "/template" })}
             className="text-xs text-primary font-medium hover:underline"
           >
-            {t`More templates`}
+            {m.more_templates()}
           </button>
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
@@ -226,22 +227,22 @@ export function OpenView({
       {/* Recent Files */}
       <section>
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold">{t`Recent`}</h2>
+          <h2 className="text-lg font-bold">{m.recent()}</h2>
         </div>
         {isLoading ? (
           <div className="bg-card/50 border border-border rounded-xl overflow-hidden shadow-sm p-12 flex items-center justify-center">
             <div className="text-center text-text-secondary">
               <Clock className="w-8 h-8 mx-auto mb-2 animate-pulse" />
-              <p className="text-sm">{t`Loading recent files...`}</p>
+              <p className="text-sm">{m.loading_recent_files()}</p>
             </div>
           </div>
         ) : recentFiles.length === 0 ? (
           <div className="bg-card/50 border border-border rounded-xl overflow-hidden shadow-sm p-12 flex items-center justify-center">
             <div className="text-center text-text-secondary">
               <FolderOpen className="w-12 h-12 mx-auto mb-3 opacity-40" />
-              <p className="text-sm font-medium mb-1">{t`No recent files`}</p>
+              <p className="text-sm font-medium mb-1">{m.no_recent_files()}</p>
               <p className="text-xs">
-                {t`Files you open will appear here for quick access`}
+                {m.recent_files_description()}
               </p>
             </div>
           </div>
@@ -252,7 +253,7 @@ export function OpenView({
                 key={file.path}
                 onClick={() => handleRecentFileClick(file)}
                 className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-sidebar-hover border-b border-border last:border-0 transition-colors group"
-                title={t`Click to reopen this file`}
+                title={m.reopen_file()}
               >
                 <div className="flex items-center gap-4">
                   <DocumentIcon type={file.type} size="sm" />
@@ -266,7 +267,7 @@ export function OpenView({
                 <button
                   onClick={(e) => handleRemoveRecentFile(e, file.path)}
                   className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-border/50 rounded"
-                  title={t`Remove from recent`}
+                  title={m.remove_from_recent()}
                 >
                   <X className="w-4 h-4 text-text-secondary" />
                 </button>

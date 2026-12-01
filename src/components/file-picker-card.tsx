@@ -1,6 +1,7 @@
 import { Upload, FileText, FolderOpen, Download } from "lucide-react";
 import { useRef, useState, useEffect } from "react";
-import { useLingui } from "@lingui/react/macro";
+import { m } from "@/paraglide/messages.js";
+import { useLocale } from "@/i18n";
 
 interface FilePickerCardProps {
   onFileSelect?: (file: File) => void;
@@ -13,7 +14,7 @@ export function FilePickerCard({
   onFileSelectWithHandle,
   accept = ".docx,.doc,.xlsx,.xls,.pptx,.ppt,.pdf",
 }: FilePickerCardProps) {
-  const { t } = useLingui();
+  useLocale();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const [supportsFileSystemAPI, setSupportsFileSystemAPI] = useState(false);
@@ -239,13 +240,13 @@ export function FilePickerCard({
 
         <div className="text-center w-full">
           <h3 className="text-lg font-bold mb-1.5 text-foreground">
-            {isDragOver ? t`Drop your file here` : t`Choose a file`}
+            {isDragOver ? m.drop_file_here() : m.choose_a_file()}
           </h3>
           <p className="text-xs text-text-secondary max-w-md mx-auto mb-1 leading-relaxed">
-            {t`Drag and drop your Office document here, or click to browse from your computer`}
+            {m.file_picker_description()}
           </p>
           <p className="text-[10px] text-text-secondary/70 mb-4">
-            {t`Supports: DOCX, DOC, XLSX, XLS, PPTX, PPT, PDF`}
+            {m.supported_formats()}
           </p>
 
           {/* Quick access buttons for File System Access API */}
@@ -261,7 +262,7 @@ export function FilePickerCard({
               >
                 <FileText className="w-4 h-4 text-blue-600 group-hover:text-blue-700" />
                 <span className="text-gray-700 group-hover:text-blue-700">
-                  {t`Docs`}
+                  {m.docs()}
                 </span>
               </button>
 
@@ -275,7 +276,7 @@ export function FilePickerCard({
               >
                 <FolderOpen className="w-4 h-4 text-green-600 group-hover:text-green-700" />
                 <span className="text-gray-700 group-hover:text-green-700">
-                  {t`Desktop`}
+                  {m.desktop()}
                 </span>
               </button>
 
@@ -289,7 +290,7 @@ export function FilePickerCard({
               >
                 <Download className="w-4 h-4 text-orange-600 group-hover:text-orange-700" />
                 <span className="text-gray-700 group-hover:text-orange-700">
-                  {t`Downloads`}
+                  {m.downloads()}
                 </span>
               </button>
             </div>

@@ -10,6 +10,8 @@
  * so the location is taken from where the editor actually got AllFonts.js.
  */
 import { APP_ROOT } from "./utils";
+import { encodeSelectRecord, getFaceBytes, getMergedFonts, isEmbeddable, renameFace } from "./local-fonts";
+import { readFontInfo } from "./font-file";
 
 // Catalog files have their first 32 bytes XORed with this key
 const XOR_KEY = [
@@ -215,5 +217,67 @@ export async function getExportFonts(
       });
     }),
   );
+
+  // Device fonts and added font files the document uses (only those whose
+  // license allows embedding), named as the document refers to them; they
+  // replace any catalog substitute written above. x2t, like the editor, tells
+  // fonts apart by the family name inside the file, so each file is renamed
+  // to that name (e.g. "Songti TC Light", whose file says "Songti TC").
+  // The open editor's font session: the catalog its font names refer to.
+  const local = getMergedFonts();
+  if (local) {
+    const byName = new Map(
+      local.families.flatMap((f) => [f.name, ...f.aliases].map((n) => [n, f] as const)),
+    );
+    await Promise.all(
+      findFontNames(data, byName.keys()).flatMap((name) =>
+        byName.get(name)!.faces.map(async (face, slot) => {
+          if (face < 0) return;
+          const bytes = await getFaceBytes(face, local).catch(() => null);
+          if (!bytes || !isEmbeddable(bytes)) return;
+          const postscriptName = local.catalog.faces[face]?.postscriptName ?? name;
+          fonts[`${name}${STYLE_SUFFIXES[slot]}.ttf`] = renameFace(bytes, name, slot, postscriptName);
+        }),
+      ),
+    );
+  }
+  fonts[SELECTION_FILE] = fontSelection(fonts);
   return fonts;
+}
+
+const SELECTION_FILE = "font_selection.bin";
+
+/**
+ * x2t's font list for the files above (font_selection.bin in the font
+ * folder, which x2t reads instead of scanning the folder). Scanning would
+ * skip fonts with CFF outlines (.otf, e.g. PingFang, Source Han): x2t then
+ * substitutes another font but keeps the editor's glyph ids, which prints
+ * unrelated glyphs. Listed here, they are used and embedded as they are.
+ */
+export function fontSelection(fonts: Record<string, Uint8Array>) {
+  const records: Uint8Array[] = [];
+  for (const [file, bytes] of Object.entries(fonts)) {
+    if (file === SELECTION_FILE) continue;
+    const base = file.replace(/\.ttf$/, "");
+    const slot = [3, 2, 1].find((i) => base.endsWith(STYLE_SUFFIXES[i]!)) ?? 0;
+    const name = slot ? base.slice(0, -STYLE_SUFFIXES[slot]!.length) : base;
+    records.push(
+      encodeSelectRecord({
+        name,
+        aliases: [],
+        path: file,
+        bold: slot >= 2,
+        italic: slot % 2 === 1,
+        info: readFontInfo(bytes),
+      }),
+    );
+  }
+  const out = new Uint8Array(4 + records.reduce((n, r) => n + r.length, 0));
+  new DataView(out.buffer).setInt32(0, records.length, true);
+  let offset = 4;
+  for (const record of records) {
+    out.set(record, offset);
+    offset += record.length;
+  }
+  return out;
 }

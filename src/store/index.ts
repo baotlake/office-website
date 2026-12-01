@@ -30,10 +30,12 @@ interface AppState {
   language: Language;
   theme: OfficeTheme;
   plugins: PluginMode;
+  /** Use fonts installed on this device in the editor (Local Font Access API). */
+  localFonts: boolean;
 
   // Actions
   setState: (
-    state: Partial<Pick<AppState, "name" | "language" | "theme" | "plugins">>,
+    state: Partial<Pick<AppState, "name" | "language" | "theme" | "plugins" | "localFonts">>,
   ) => void;
 }
 
@@ -45,6 +47,7 @@ export const useAppStore = create<AppState>()(
       language: LocaleExtend.Auto,
       theme: "theme-white",
       plugins: "featured",
+      localFonts: false,
 
       // Settings Actions
       setState: (newState) => set((state) => ({ ...state, ...newState })),
@@ -57,6 +60,7 @@ export const useAppStore = create<AppState>()(
         language: state.language,
         theme: state.theme,
         plugins: state.plugins,
+        localFonts: state.localFonts,
       }),
     },
   ),

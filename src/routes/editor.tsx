@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { EditorPage } from "@/components/editor/page";
+import { useSyncLanguagePreference } from "@/i18n";
 
 interface EditorSearch {
   editing?: string;
@@ -35,5 +36,10 @@ export const Route = createFileRoute("/editor")({
     ],
     links: [{ rel: "canonical", href: "https://office.ziziyi.com/editor" }],
   }),
-  component: EditorPage,
+  component: EditorRoute,
 });
+
+function EditorRoute() {
+  useSyncLanguagePreference();
+  return <EditorPage />;
+}

@@ -20,6 +20,12 @@ export function createFetchProxy(
   const proxy = (async (input: RequestInfo | URL, init?: RequestInit) => {
     let request: Request;
     try {
+      // Resolve relative URLs against the target document (an editor frame
+      // with its own <base href>), not the page creating the proxy.
+      const base = typeof target === "function" ? undefined : target.document?.baseURI;
+      if (base && (typeof input === "string" || input instanceof URL)) {
+        input = new URL(String(input), base).href;
+      }
       request = new Request(input, init);
     } catch {
       // If request cannot be created, fallback to native fetch

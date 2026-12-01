@@ -6,13 +6,14 @@ import {
 } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { PropsWithChildren } from "react";
-import { useLingui } from "@lingui/react/macro";
+import { m } from "@/paraglide/messages.js";
+import { useLocale } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { InstallAppButton } from "@/components/install-app-button";
 
 export function Header({ children }: PropsWithChildren<{ className?: string }>) {
   const navigate = useNavigate();
-  const { t } = useLingui();
+  useLocale();
   const quickActions = [
     {
       type: "docx",
@@ -66,7 +67,7 @@ export function Header({ children }: PropsWithChildren<{ className?: string }>) 
                   "p-2 rounded-lg transition-all duration-200 flex items-center justify-center cursor-pointer",
                   action.color,
                 )}
-                title={t`New ${type}`}
+                title={m.new_document_type({ type })}
               >
                 <action.icon className="w-5 h-5" />
               </button>

@@ -17,6 +17,7 @@ import {
 } from "./utils";
 import { allPlugins, featuredPlugins, getPluginsData } from "./plugins";
 import { countZipEntries, type ImageExportFormat } from "./image-export";
+import { handleLocalFontRequest } from "./local-fonts";
 
 const blankDocumentFiles: Partial<Record<DocumentType, string>> = {
   [DocumentType.Word]: "/blank/docx-v1.bin",
@@ -688,6 +689,10 @@ export class EditorServer {
   async handleRequest(req: Request) {
     const u = new URL(req.url);
 
+    // Device fonts and the font list thumbnails that include them
+    const localFont = await handleLocalFontRequest(req);
+    if (localFont) return localFont;
+
     const { id: key, send } = this;
     // console.log("[msg] server: ", u, key);
 
@@ -805,7 +810,7 @@ export class EditorServer {
       return Response.json({ [pathname]: url });
     }
 
-    if (u.pathname == "/plugins.json") {
+    if (u.pathname.endsWith("/plugins.json")) {
       const state = this.options.getState?.();
       if (state?.plugins == "none") {
         return Response.json(getPluginsData([]));

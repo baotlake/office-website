@@ -6,7 +6,8 @@ import {
   Info,
   Settings,
 } from "lucide-react";
-import { useLingui } from "@lingui/react/macro";
+import { m } from "@/paraglide/messages.js";
+import { useLocale } from "@/i18n";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
 import { isExtensionAvailable, EXTENSION_STORE_URL } from "@/utils/extension";
@@ -22,7 +23,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({ pathname }: SidebarProps) {
-  const { t } = useLingui();
+  useLocale();
   const [hasExtension, setHasExtension] = useState(true); // default true to avoid flash
 
   useEffect(() => {
@@ -36,22 +37,22 @@ export function Sidebar({ pathname }: SidebarProps) {
   const newDocTypes = [
     {
       type: "docx",
-      label: t`Document`,
+      label: m.document(),
     },
     {
       type: "xlsx",
-      label: t`Spreadsheet`,
+      label: m.spreadsheet(),
     },
     {
       type: "pptx",
-      label: t`Presentation`,
+      label: m.presentation(),
     },
-    { type: "pdf", label: t`PDF` },
+    { type: "pdf", label: m.pdf() },
   ];
 
   const sidebarItems = [
-    { id: "open", label: t`Open`, icon: FolderOpen, href: "/" },
-    { id: "template", label: t`Template`, icon: Layout, href: "/template" },
+    { id: "open", label: m.open(), icon: FolderOpen, href: "/" },
+    { id: "template", label: m.template(), icon: Layout, href: "/template" },
   ];
 
   return (
@@ -64,7 +65,7 @@ export function Sidebar({ pathname }: SidebarProps) {
           <PopoverTrigger asChild>
             <button className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium text-sm shadow-md hover:bg-primary/90 hover:shadow-lg transition-all active:scale-[0.98]">
               <Plus className="w-5 h-5" />
-              {t`New`}
+              {m.new()}
             </button>
           </PopoverTrigger>
           <PopoverContent
@@ -144,14 +145,14 @@ export function Sidebar({ pathname }: SidebarProps) {
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-sm font-semibold text-foreground">
-                    {t`Get Extension`}
+                    {m.get_extension()}
                   </span>
                   <span className="rounded-full bg-background/80 px-2 py-0.5 text-[10px] font-medium text-primary ring-1 ring-primary/10">
                     Chrome
                   </span>
                 </div>
                 <p className="mt-1 text-[12px] leading-relaxed text-text-secondary">
-                  {t`Make your browser an Office app`}
+                  {m.extension_prompt_title()}
                 </p>
               </div>
             </div>
@@ -172,7 +173,7 @@ export function Sidebar({ pathname }: SidebarProps) {
               pathname === "/settings" ? "text-primary" : "text-text-secondary",
             )}
           />
-          {t`Settings`}
+          {m.settings()}
         </Link>
 
         <Link
@@ -190,7 +191,7 @@ export function Sidebar({ pathname }: SidebarProps) {
               pathname === "/about" ? "text-primary" : "text-text-secondary",
             )}
           />
-          {t`About`}
+          {m.about()}
         </Link>
       </div>
     </aside>
