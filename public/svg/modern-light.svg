@@ -1,26 +1,30 @@
-<svg width="200" height="120" viewBox="0 0 200 120" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
-  <rect width="200" height="120" fill="#F2F2F2"/>
-  <!-- Top Bar -->
-  <rect width="200" height="12" fill="white"/>
-  <rect x="85" y="4" width="30" height="4" rx="2" fill="#E5E5E5"/>
-  <circle cx="190" cy="6" r="3" fill="#757575"/>
-  <!-- Toolbar/Ribbon -->
-  <rect y="12" width="200" height="24" fill="white"/>
-  <rect x="10" y="20" width="180" height="12" rx="3" fill="#F8F9FA" stroke="#E5E5E5" stroke-width="0.5"/>
-  <rect x="15" y="24" width="15" height="4" rx="1" fill="#D1D1D1"/>
-  <rect x="35" y="24" width="25" height="4" rx="1" fill="#D1D1D1"/>
-  <rect x="65" y="24" width="10" height="4" rx="1" fill="#D1D1D1"/>
-  <!-- Sidebars & Ruler -->
-  <rect y="36" width="12" height="76" fill="#F2F2F2"/>
-  <rect x="3" y="42" width="6" height="6" rx="1.5" fill="#AAAAAA"/>
-  <rect x="3" y="52" width="6" height="6" rx="1.5" fill="#AAAAAA"/>
-  <rect x="12" y="36" width="188" height="6" fill="white" stroke="#E5E5E5" stroke-width="0.5"/>
-  <!-- Workspace & Document -->
-  <rect x="12" y="42" width="188" height="70" fill="#E0E0E0"/>
-  <rect x="35" y="48" width="140" height="64" fill="white" rx="1"/>
-  <rect x="45" y="58" width="60" height="2" rx="1" fill="#F0F0F0"/>
-  <rect x="45" y="64" width="100" height="2" rx="1" fill="#F0F0F0"/>
-  <rect x="45" y="70" width="80" height="2" rx="1" fill="#F0F0F0"/>
-  <!-- Status Bar -->
-  <rect y="112" width="200" height="8" fill="#F8F9FA" stroke="#E5E5E5" stroke-width="0.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 200 120" preserveAspectRatio="none">
+  <rect width="200" height="120" fill="#F3F4F6" />
+  <!-- Top bar -->
+  <rect width="200" height="15" fill="#FFFFFF" />
+  <rect x="0" y="14.5" width="200" height="1" fill="#E5E7EB" />
+  <rect x="9" y="5" width="12" height="5" rx="2.5" fill="#D95B38" />
+  <rect x="27" y="5.5" width="18" height="4" rx="2" fill="#D1D5DB" />
+  <rect x="50" y="5.5" width="16" height="4" rx="2" fill="#E5E7EB" />
+  <rect x="71" y="5.5" width="16" height="4" rx="2" fill="#E5E7EB" />
+  <!-- Floating modern toolbar -->
+  <rect x="8" y="19.5" width="184" height="16" rx="5" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.2" />
+  <rect x="14" y="24.5" width="16" height="6" rx="2" fill="#D95B38" fill-opacity="0.18" />
+  <rect x="35" y="24.5" width="22" height="6" rx="2" fill="#E5E7EB" />
+  <rect x="62" y="24.5" width="18" height="6" rx="2" fill="#E5E7EB" />
+  <rect x="85" y="24.5" width="14" height="6" rx="2" fill="#E5E7EB" />
+  <rect x="160" y="24.5" width="26" height="6" rx="2" fill="#E5E7EB" />
+  <!-- Left rail -->
+  <rect x="0" y="39" width="22" height="81" fill="#FAFAFA" />
+  <rect x="21.5" y="39" width="1" height="81" fill="#E5E7EB" />
+  <rect x="7" y="48" width="8" height="8" rx="2.5" fill="#9CA3AF" />
+  <rect x="7" y="61" width="8" height="8" rx="2.5" fill="#D1D5DB" />
+  <rect x="7" y="74" width="8" height="8" rx="2.5" fill="#D1D5DB" />
+  <!-- Document page -->
+  <rect x="38" y="47" width="146" height="75" rx="4" fill="#FFFFFF" stroke="#E5E7EB" stroke-width="1.2" />
+  <rect x="52" y="59" width="54" height="6.5" rx="2.5" fill="#374151" />
+  <rect x="52" y="73" width="116" height="4" rx="2" fill="#D1D5DB" />
+  <rect x="52" y="82" width="102" height="4" rx="2" fill="#E5E7EB" />
+  <rect x="52" y="91" width="110" height="4" rx="2" fill="#E5E7EB" />
+  <rect x="52" y="100" width="76" height="4" rx="2" fill="#E5E7EB" />
 </svg>

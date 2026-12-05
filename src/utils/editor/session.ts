@@ -1,5 +1,6 @@
 import { useAppStore } from "@/store";
 import { EditorServer } from "./server";
+import { m } from "@/paraglide/messages.js";
 
 let server: EditorServer | undefined;
 
@@ -12,7 +13,7 @@ export function getEditorServer() {
     server = new EditorServer({
       getState: () => {
         const { name, plugins } = useAppStore.getState();
-        return { name, plugins };
+        return { name: name.trim() || m.default_author_name(), plugins };
       },
     });
   }

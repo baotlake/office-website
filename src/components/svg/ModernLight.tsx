@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { SVGProps } from "react";
+
 const SvgModernLight = (props: SVGProps<SVGSVGElement>) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -8,39 +9,57 @@ const SvgModernLight = (props: SVGProps<SVGSVGElement>) => (
     viewBox="0 0 200 120"
     {...props}
   >
-    <path fill="#F2F2F2" d="M0 0h200v120H0z" />
-    <path fill="#fff" d="M0 0h200v12H0z" />
-    <rect width={30} height={4} x={85} y={4} fill="#E5E5E5" rx={2} />
-    <circle cx={190} cy={6} r={3} fill="#757575" />
-    <path fill="#fff" d="M0 12h200v24H0z" />
+    <rect width={200} height={120} fill="#F3F4F6" />
+    <rect width={200} height={15} fill="#FFFFFF" />
+    <rect width={200} height={1} x={0} y={14.5} fill="#E5E7EB" />
+    <rect width={12} height={5} x={9} y={5} fill="#D95B38" rx={2.5} />
+    <rect width={18} height={4} x={27} y={5.5} fill="#D1D5DB" rx={2} />
+    <rect width={16} height={4} x={50} y={5.5} fill="#E5E7EB" rx={2} />
+    <rect width={16} height={4} x={71} y={5.5} fill="#E5E7EB" rx={2} />
     <rect
-      width={180}
-      height={12}
-      x={10}
-      y={20}
-      fill="#F8F9FA"
-      stroke="#E5E5E5"
-      strokeWidth={0.5}
-      rx={3}
+      width={184}
+      height={16}
+      x={8}
+      y={19.5}
+      fill="#FFFFFF"
+      stroke="#E5E7EB"
+      strokeWidth={1.2}
+      rx={5}
     />
-    <rect width={15} height={4} x={15} y={24} fill="#D1D1D1" rx={1} />
-    <rect width={25} height={4} x={35} y={24} fill="#D1D1D1" rx={1} />
-    <rect width={10} height={4} x={65} y={24} fill="#D1D1D1" rx={1} />
-    <path fill="#F2F2F2" d="M0 36h12v76H0z" />
-    <rect width={6} height={6} x={3} y={42} fill="#AAA" rx={1.5} />
-    <rect width={6} height={6} x={3} y={52} fill="#AAA" rx={1.5} />
-    <path fill="#fff" stroke="#E5E5E5" strokeWidth={0.5} d="M12 36h188v6H12z" />
-    <path fill="#E0E0E0" d="M12 42h188v70H12z" />
-    <rect width={140} height={64} x={35} y={48} fill="#fff" rx={1} />
-    <rect width={60} height={2} x={45} y={58} fill="#F0F0F0" rx={1} />
-    <rect width={100} height={2} x={45} y={64} fill="#F0F0F0" rx={1} />
-    <rect width={80} height={2} x={45} y={70} fill="#F0F0F0" rx={1} />
-    <path
-      fill="#F8F9FA"
-      stroke="#E5E5E5"
-      strokeWidth={0.5}
-      d="M0 112h200v8H0z"
+    <rect
+      width={16}
+      height={6}
+      x={14}
+      y={24.5}
+      fill="#D95B38"
+      fillOpacity={0.18}
+      rx={2}
     />
+    <rect width={22} height={6} x={35} y={24.5} fill="#E5E7EB" rx={2} />
+    <rect width={18} height={6} x={62} y={24.5} fill="#E5E7EB" rx={2} />
+    <rect width={14} height={6} x={85} y={24.5} fill="#E5E7EB" rx={2} />
+    <rect width={26} height={6} x={160} y={24.5} fill="#E5E7EB" rx={2} />
+    <rect width={22} height={81} x={0} y={39} fill="#FAFAFA" />
+    <rect width={1} height={81} x={21.5} y={39} fill="#E5E7EB" />
+    <rect width={8} height={8} x={7} y={48} fill="#9CA3AF" rx={2.5} />
+    <rect width={8} height={8} x={7} y={61} fill="#D1D5DB" rx={2.5} />
+    <rect width={8} height={8} x={7} y={74} fill="#D1D5DB" rx={2.5} />
+    <rect
+      width={146}
+      height={75}
+      x={38}
+      y={47}
+      fill="#FFFFFF"
+      stroke="#E5E7EB"
+      strokeWidth={1.2}
+      rx={4}
+    />
+    <rect width={54} height={6.5} x={52} y={59} fill="#374151" rx={2.5} />
+    <rect width={116} height={4} x={52} y={73} fill="#D1D5DB" rx={2} />
+    <rect width={102} height={4} x={52} y={82} fill="#E5E7EB" rx={2} />
+    <rect width={110} height={4} x={52} y={91} fill="#E5E7EB" rx={2} />
+    <rect width={76} height={4} x={52} y={100} fill="#E5E7EB" rx={2} />
   </svg>
 );
+
 export default SvgModernLight;

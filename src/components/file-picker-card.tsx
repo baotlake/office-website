@@ -207,91 +207,80 @@ export function FilePickerCard({
         onDragOver={handleDragOver}
         onDrop={handleDrop}
         className={`
-          w-full flex flex-col items-center justify-center p-6 
-          bg-linear-to-br from-primary/5 to-primary/10
-          border-[3px] border-dashed rounded-2xl 
-          transition-all duration-300 group cursor-pointer
-          hover:shadow-lg hover:shadow-primary/10
+          w-full flex flex-col items-center justify-center rounded-2xl border border-dashed p-6 sm:p-8
+          transition-all duration-200 group cursor-pointer
           ${
             isDragOver
-              ? "border-primary bg-primary/20 scale-[1.02]"
-              : "border-primary/30 hover:border-primary/60"
+              ? "border-primary bg-primary/[0.06] ring-2 ring-primary/20"
+              : "border-border bg-muted/40 hover:border-primary/50 hover:bg-muted/60 dark:bg-white/[0.03] dark:hover:bg-white/[0.05]"
           }
         `}
       >
         <div
           className={`
-          w-20 h-20 rounded-2xl flex items-center justify-center 
-          transition-all duration-300 mb-4
+          mb-3.5 flex h-12 w-12 items-center justify-center rounded-xl border shadow-xs
+          transition-all duration-200
           ${
             isDragOver
-              ? "bg-primary scale-110 rotate-12"
-              : "bg-primary/10 group-hover:bg-primary group-hover:scale-110"
+              ? "border-primary bg-primary text-white scale-105"
+              : "border-border/80 bg-white text-primary group-hover:border-primary/40 dark:bg-white/[0.06]"
           }
         `}
         >
-          <Upload
-            className={`
-            w-9 h-9 transition-colors duration-300
-            ${isDragOver ? "text-white" : "text-primary group-hover:text-white"}
-          `}
-          />
+          <Upload className="h-5 w-5" />
         </div>
 
-        <div className="text-center w-full">
-          <h3 className="text-lg font-bold mb-1.5 text-foreground">
+        <div className="w-full text-center">
+          <h3 className="mb-1 text-base font-semibold text-foreground">
             {isDragOver ? m.drop_file_here() : m.choose_a_file()}
           </h3>
-          <p className="text-xs text-text-secondary max-w-md mx-auto mb-1 leading-relaxed">
+          <p className="mx-auto mb-1 max-w-md text-sm leading-relaxed text-text-secondary">
             {m.file_picker_description()}
           </p>
-          <p className="text-[10px] text-text-secondary/70 mb-4">
+          <p className="text-xs text-text-secondary/75">
             {m.supported_formats()}
           </p>
 
           {/* Quick access buttons for File System Access API */}
           {supportsFileSystemAPI && showQuickAccess && (
-            <div className="flex items-center justify-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
               <button
+                type="button"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   handleFolderPick("documents");
                 }}
-                className="flex items-center gap-1.5 px-4 py-2 bg-white/80 border border-border/50 rounded-lg hover:border-blue-400 hover:bg-blue-50 transition-all text-sm font-medium group shadow-sm"
+                className="flex items-center gap-1.5 rounded-lg border border-border/80 bg-white px-3.5 py-1.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:border-primary/40 hover:bg-sidebar-hover dark:bg-white/[0.05]"
               >
-                <FileText className="w-4 h-4 text-blue-600 group-hover:text-blue-700" />
-                <span className="text-gray-700 group-hover:text-blue-700">
-                  {m.docs()}
-                </span>
+                <FileText className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                <span>{m.docs()}</span>
               </button>
 
               <button
+                type="button"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   handleFolderPick("desktop");
                 }}
-                className="flex items-center gap-1.5 px-4 py-2 bg-white/80 border border-border/50 rounded-lg hover:border-green-400 hover:bg-green-50 transition-all text-sm font-medium group shadow-sm"
+                className="flex items-center gap-1.5 rounded-lg border border-border/80 bg-white px-3.5 py-1.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:border-primary/40 hover:bg-sidebar-hover dark:bg-white/[0.05]"
               >
-                <FolderOpen className="w-4 h-4 text-green-600 group-hover:text-green-700" />
-                <span className="text-gray-700 group-hover:text-green-700">
-                  {m.desktop()}
-                </span>
+                <FolderOpen className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
+                <span>{m.desktop()}</span>
               </button>
 
               <button
+                type="button"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   handleFolderPick("downloads");
                 }}
-                className="flex items-center gap-1.5 px-4 py-2 bg-white/80 border border-border/50 rounded-lg hover:border-orange-400 hover:bg-orange-50 transition-all text-sm font-medium group shadow-sm"
+                className="flex items-center gap-1.5 rounded-lg border border-border/80 bg-white px-3.5 py-1.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:border-primary/40 hover:bg-sidebar-hover dark:bg-white/[0.05]"
               >
-                <Download className="w-4 h-4 text-orange-600 group-hover:text-orange-700" />
-                <span className="text-gray-700 group-hover:text-orange-700">
-                  {m.downloads()}
-                </span>
+                <Download className="h-3.5 w-3.5 text-orange-600 dark:text-orange-400" />
+                <span>{m.downloads()}</span>
               </button>
             </div>
           )}

@@ -44,8 +44,8 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
         </div>
         <main
           className={cn(
-            "relative flex flex-1 flex-col overflow-hidden rounded-none shadow-none transition-colors duration-500 md:mb-3 md:rounded-2xl md:shadow-xl",
-            "bg-white backdrop-blur-3xl dark:bg-[#141414]/60 dark:md:border dark:md:border-white/10",
+            "relative flex flex-1 flex-col overflow-hidden rounded-none shadow-none transition-colors duration-500 md:mb-3 md:rounded-2xl md:border md:border-border/80 md:shadow-xs",
+            "bg-white backdrop-blur-3xl dark:bg-[#141414]/60 dark:md:border-white/10",
           )}
         >
           <div className="custom-scrollbar flex-1 overflow-y-auto">

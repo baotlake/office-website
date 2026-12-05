@@ -1,5 +1,6 @@
 import * as React from "react";
 import type { SVGProps } from "react";
+
 const SvgClassicLight = (props: SVGProps<SVGSVGElement>) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
@@ -8,47 +9,98 @@ const SvgClassicLight = (props: SVGProps<SVGSVGElement>) => (
     viewBox="0 0 200 120"
     {...props}
   >
-    <path fill="#E8EBEE" d="M0 0h200v120H0z" />
-    <path fill="#446995" d="M0 0h200v15H0z" />
+    <rect width={200} height={120} fill="#DCE2EA" />
+    <rect width={200} height={15} fill="#446995" />
     <rect
-      width={30}
-      height={3}
-      x={85}
-      y={6}
-      fill="#fff"
-      fillOpacity={0.8}
-      rx={1.5}
+      width={12}
+      height={5}
+      x={9}
+      y={5}
+      fill="#FFFFFF"
+      fillOpacity={0.9}
+      rx={2}
     />
-    <path fill="#F3F3F3" d="M12 15h25v12H12z" />
-    <path fill="transparent" d="M42 15h25v12H42z" />
-    <path
-      fill="#F3F3F3"
-      stroke="#D1D1D1"
-      strokeWidth={0.5}
-      d="M0 27h200v20H0z"
-    />
-    <rect width={40} height={4} x={10} y={32} fill="#D1D1D1" rx={1} />
-    <rect width={60} height={4} x={10} y={39} fill="#E5E5E5" rx={1} />
     <rect
-      width={50}
-      height={10}
-      x={140}
-      y={32}
-      fill="#fff"
-      stroke="#D1D1D1"
-      strokeWidth={0.5}
-      rx={1}
+      width={18}
+      height={4}
+      x={27}
+      y={5.5}
+      fill="#FFFFFF"
+      fillOpacity={0.7}
+      rx={2}
     />
-    <path fill="#E8EBEE" d="M0 47h12v65H0z" />
-    <rect width={6} height={6} x={3} y={52} fill="#99ABB9" rx={1} />
-    <path fill="#D6DBE2" d="M12 47h188v65H12z" />
-    <rect width={140} height={68} x={35} y={52} fill="#fff" rx={1} />
-    <path
-      fill="#F3F3F3"
-      stroke="#D1D1D1"
-      strokeWidth={0.5}
-      d="M0 112h200v8H0z"
+    <rect
+      width={16}
+      height={4}
+      x={50}
+      y={5.5}
+      fill="#FFFFFF"
+      fillOpacity={0.4}
+      rx={2}
     />
+    <rect
+      width={16}
+      height={4}
+      x={71}
+      y={5.5}
+      fill="#FFFFFF"
+      fillOpacity={0.4}
+      rx={2}
+    />
+    <rect width={200} height={23} x={0} y={15} fill="#F3F4F6" />
+    <rect width={200} height={1.2} x={0} y={37.5} fill="#CBD5E1" />
+    <rect
+      width={18}
+      height={7}
+      x={10}
+      y={22.5}
+      fill="#446995"
+      fillOpacity={0.22}
+      rx={2}
+    />
+    <rect
+      width={24}
+      height={7}
+      x={33}
+      y={22.5}
+      fill="#FFFFFF"
+      stroke="#CBD5E1"
+      strokeWidth={1}
+      rx={2}
+    />
+    <rect width={18} height={7} x={62} y={22.5} fill="#D1D5DB" rx={2} />
+    <rect width={16} height={7} x={85} y={22.5} fill="#D1D5DB" rx={2} />
+    <rect
+      width={28}
+      height={7}
+      x={162}
+      y={22.5}
+      fill="#FFFFFF"
+      stroke="#CBD5E1"
+      strokeWidth={1}
+      rx={2}
+    />
+    <rect width={22} height={81.5} x={0} y={38.5} fill="#EAECEF" />
+    <rect width={1.2} height={81.5} x={21.5} y={38.5} fill="#CBD5E1" />
+    <rect width={8} height={8} x={7} y={48} fill="#446995" rx={2} />
+    <rect width={8} height={8} x={7} y={61} fill="#9AA8B8" rx={2} />
+    <rect width={8} height={8} x={7} y={74} fill="#9AA8B8" rx={2} />
+    <rect
+      width={146}
+      height={75}
+      x={38}
+      y={47}
+      fill="#FFFFFF"
+      stroke="#CBD5E1"
+      strokeWidth={1.2}
+      rx={3}
+    />
+    <rect width={54} height={6.5} x={52} y={59} fill="#446995" rx={2} />
+    <rect width={116} height={4} x={52} y={73} fill="#CBD5E1" rx={2} />
+    <rect width={102} height={4} x={52} y={82} fill="#E2E8F0" rx={2} />
+    <rect width={110} height={4} x={52} y={91} fill="#E2E8F0" rx={2} />
+    <rect width={76} height={4} x={52} y={100} fill="#E2E8F0" rx={2} />
   </svg>
 );
+
 export default SvgClassicLight;

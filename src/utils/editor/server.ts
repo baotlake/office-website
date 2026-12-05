@@ -18,6 +18,7 @@ import {
 import { allPlugins, featuredPlugins, getPluginsData } from "./plugins";
 import { countZipEntries, type ImageExportFormat } from "./image-export";
 import { handleLocalFontRequest } from "./local-fonts";
+import { addDraftFile, loadDraft, saveDraftView, writeDraft, writeDraftChanges, type DraftState } from "./drafts";
 
 const blankDocumentFiles: Partial<Record<DocumentType, string>> = {
   [DocumentType.Word]: "/blank/docx-v1.bin",
@@ -90,7 +91,16 @@ function replaceBlobUrls(stream: Uint8Array, paths: Map<string, string>) {
 }
 
 function randomId() {
-  return Math.random().toString(36).substring(2, 9);
+  return Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
+}
+
+/** The edits in a saveChanges message: a JSON array of serialized changes. */
+function parseChanges(changes: unknown): string[] {
+  const list = typeof changes === "string" ? JSON.parse(changes) : changes;
+  if (!Array.isArray(list) || list.some((change) => typeof change !== "string")) {
+    throw new Error("Unsupported changes format");
+  }
+  return list;
 }
 
 const IMAGE_EXT: Record<string, string> = {
@@ -113,6 +123,11 @@ async function fetchImage(url: string) {
   const fromUrl = /\.(png|jpe?g|gif|bmp|svg|webp|tiff?)(?:[?#]|$)/i.exec(url)?.[1];
   const ext = IMAGE_EXT[type] || fromUrl?.toLowerCase().replace("jpeg", "jpg") || "png";
   return { data: new Uint8Array(await res.arrayBuffer()), ext };
+}
+
+/** deleteIndex: null or -1 means keep every stored edit */
+function validIndex(index: unknown) {
+  return typeof index === "number" && index >= 0 ? index : null;
 }
 
 function getUrl(data: Uint8Array, type?: string) {
@@ -144,6 +159,49 @@ export class EditorServer {
   private title: string = "";
   private fsMap: Map<string, Uint8Array> = new Map();
   private urlsMap: Map<string, string> = new Map();
+  /** Edits made since the document was opened, as the editor sent them */
+  private changes: string[] = [];
+  /** A replayed log at least this long is folded into Editor.bin on open */
+  checkpointAfter = 300;
+  /** Bumped whenever `changes` changes */
+  private changesVersion = 0;
+  /**
+   * The checkpoint being taken, then the Editor.bin it produced. Edits refer
+   * to the ids the editor gave the document's objects when it loaded it, so
+   * the new Editor.bin only becomes the base after that editor is gone and
+   * only if it sent no edit since (commitCheckpoint).
+   */
+  private checkpoint: { id: string; version: number; bin?: Uint8Array } | null = null;
+  /** Called after the whole draft was written: it is now stored under `id` */
+  onDraftStored: ((id: string) => void) | null = null;
+  /** Called on every edit of a document that is (being) stored as a draft */
+  onEdited: ((id: string) => void) | null = null;
+  /** Called when a checkpoint's Editor.bin is ready: rebuild the editor */
+  onCheckpointReady: (() => void) | null = null;
+  /** A draft write failed: the stored draft is behind and is rewritten whole */
+  private needsRepair = false;
+  /**
+   * The document is stored as a draft (or its first write is queued). A
+   * document is stored on its first edit: one never edited takes no space.
+   */
+  private stored = false;
+  /** Drafts whose queued whole-draft write has not read their state yet */
+  private wholeWritePending = new Set<string>();
+  /**
+   * The previous document's last state, kept when another document is
+   * opened: its queued writes (and their repair) can still complete.
+   */
+  private retired: { id: string; state: DraftState } | null = null;
+  /**
+   * Names the current Editor.bin. Stored edits belong to one base: an edit
+   * write is refused unless the stored draft has the same base (after a
+   * checkpoint whose write failed, it still has the old one).
+   */
+  private base = "";
+  /** Where the user was in the document (view-position.ts); kept with the draft */
+  private view: unknown = null;
+  /** Write the document and its edits to IndexedDB, so it survives a reload */
+  private persist = typeof indexedDB !== "undefined";
 
   private downloadId: string = "";
   private downloadParts: Uint8Array[] = [];
@@ -155,6 +213,25 @@ export class EditorServer {
     this.send = this.send.bind(this);
     this.handleConnect = this.handleConnect.bind(this);
     this.handleMessage = this.handleMessage.bind(this);
+  }
+
+  /**
+   * Makes `id` the current document, with no edits yet. The edits, flags and
+   * checkpoint belong to a document, so they change together with its id
+   * (an editor that connects while the new document loads must not replay
+   * the previous one's edits).
+   */
+  private switchDocument(id: string) {
+    if (this.persist && this.stored && this.id && this.id !== id) {
+      this.retired = { id: this.id, state: this.liveDraftState() };
+    }
+    this.id = id;
+    this.changes = [];
+    this.changesVersion++;
+    this.checkpoint = null;
+    this.needsRepair = false;
+    this.stored = false;
+    this.view = null;
   }
 
   private beginOpen(signal?: AbortSignal) {
@@ -188,8 +265,8 @@ export class EditorServer {
       ? await this.prepareDocument(buffer, resolvedFileType, assertCurrent)
       : null;
     assertCurrent();
+    this.switchDocument(id);
     this.fileType = resolvedFileType;
-    this.id = id;
     this.file = file;
     this.title = title;
     if (prepared) {
@@ -223,9 +300,8 @@ export class EditorServer {
     const binData = new Uint8Array(await response.arrayBuffer());
     assertCurrent();
 
+    this.switchDocument(randomId());
     this.fileType = fileType;
-    // TODO: should generate new id?
-    this.id = this.id || randomId();
     this.title = "New Document";
     this.file = null;
     this.loadPromise = null;
@@ -253,10 +329,10 @@ export class EditorServer {
   ) {
     const assertCurrent = this.beginOpen(signal);
     const title = fileName || getFileNameFromUrl(url) || "Document";
+    this.switchDocument(randomId());
     this.fileType =
       normalizeFileType(fileType) || normalizeFileType(getFileExt(title)) || "docx";
     const documentType = getDocumentType(this.fileType);
-    this.id = randomId();
     this.title = title;
     this.loadPromise = this.loadDocument(() => loader(url), this.fileType, assertCurrent);
 
@@ -345,12 +421,246 @@ export class EditorServer {
   }) {
     this.urlsMap.forEach((url) => URL.revokeObjectURL(url));
     this.urlsMap.clear();
-    this.fsMap.clear();
+    // A new Map: a retired draft state may still hold the previous one
+    this.fsMap = new Map();
+    this.changes = [];
+    this.changesVersion++;
+    this.checkpoint = null;
+    this.needsRepair = false;
+    this.stored = false;
+    this.base = randomId();
     this.fsMap.set("Editor.bin", output);
     this.urlsMap.set("Editor.bin", getUrl(output));
     for (const name in media) {
-      this.addMedia(name, media[name]);
+      this.fsMap.set("media/" + name, media[name]!);
+      this.urlsMap.set("media/" + name, getUrl(media[name]!));
     }
+  }
+
+  private liveDraftState(): DraftState {
+    return {
+      title: this.title,
+      fileType: this.fileType,
+      base: this.base,
+      view: this.view ?? undefined,
+      files: new Map(this.fsMap),
+      changes: this.changes.slice(),
+    };
+  }
+
+  /**
+   * The draft's state when a write runs: the current document's, or the
+   * last state of the document open before it (its queued writes complete
+   * after another document is opened).
+   */
+  private draftState(id: string): DraftState | null {
+    if (this.id === id) return this.liveDraftState();
+    return this.retired?.id === id ? this.retired.state : null;
+  }
+
+  /**
+   * Writes the whole draft (document, media, edits) as it is when the write
+   * runs. A write still waiting in the queue already covers later calls.
+   */
+  private writeWholeDraft(id = this.id) {
+    if (!this.persist || this.wholeWritePending.has(id)) return;
+    this.wholeWritePending.add(id);
+    writeDraft(id, () => {
+      this.wholeWritePending.delete(id);
+      return this.draftState(id);
+    }).then(
+      (written) => {
+        if (this.id !== id || !written) return;
+        if (!this.wholeWritePending.has(id)) this.needsRepair = false;
+        this.onDraftStored?.(id);
+      },
+      (error) => {
+        console.warn("[drafts] could not store the document", error);
+        // It may have failed before reading the state
+        this.wholeWritePending.delete(id);
+        if (this.id === id) this.needsRepair = true;
+      },
+    );
+  }
+
+  private saveDraft() {
+    this.writeWholeDraft();
+  }
+
+  /**
+   * A write failed, so later edit writes are refused and the stored draft
+   * keeps an older but consistent state: rewrite it whole from memory. If
+   * that fails too (e.g. storage is full), the next edit tries again.
+   */
+  private repairDraft(id: string) {
+    if (this.id === id) {
+      this.needsRepair = true;
+    } else if (this.retired?.id !== id) {
+      return;
+    }
+    this.writeWholeDraft(id);
+  }
+
+  /**
+   * Reopens a stored draft: the document as opened plus its edits, which the
+   * editor replays on connect. Returns null when there is no such draft.
+   */
+  async openDraft(id: string, { signal }: { signal?: AbortSignal } = {}) {
+    // Still in memory (back/forward within the app, or a rebuilt editor). A
+    // document that is still loading keeps loading: "auth" waits for it.
+    if (this.id === id) {
+      return { id, documentType: getDocumentType(this.fileType), changes: this.changes.length };
+    }
+    const assertCurrent = this.beginOpen(signal);
+    const draft = await loadDraft(id).catch((error) => {
+      console.warn("[drafts] could not read draft", id, error);
+      return null;
+    });
+    assertCurrent();
+    if (!draft) return null;
+
+    this.switchDocument(id);
+    this.urlsMap.forEach((url) => URL.revokeObjectURL(url));
+    this.urlsMap.clear();
+    this.fsMap = draft.files;
+    for (const [path, data] of draft.files) this.urlsMap.set(path, getUrl(data));
+    this.title = draft.meta.title;
+    this.fileType = draft.meta.fileType;
+    this.file = null;
+    this.loadPromise = null;
+    this.changes = draft.changes;
+    this.base = draft.meta.base;
+    this.view = draft.meta.view ?? null;
+    this.stored = true;
+    return {
+      id,
+      documentType: getDocumentType(this.fileType),
+      changes: this.changes.length,
+    };
+  }
+
+  /** Where the user was in the current document, if known. */
+  /** The current document's draft id, once it is stored (or its first write is queued) */
+  getStoredDraftId() {
+    return this.persist && this.stored ? this.id : null;
+  }
+
+  getView() {
+    return this.view;
+  }
+
+  /**
+   * Remembers where the user is. Stored with the draft: right away if it is
+   * stored, otherwise with its first write (a document never edited keeps
+   * the position only while it is open).
+   */
+  setView(view: unknown) {
+    if (JSON.stringify(view) === JSON.stringify(this.view)) return;
+    this.view = view;
+    if (!this.persist || !this.stored) return;
+    saveDraftView(this.id, view).catch((error) =>
+      console.warn("[drafts] could not store the position", error),
+    );
+  }
+
+  /** Continues the current document under a new id (e.g. it is open in another tab). */
+  forkDraft() {
+    this.id = randomId();
+    // An edited document is stored as the copy right away: after a
+    // checkpoint its edits are in Editor.bin, not in `changes`.
+    if (this.stored) this.saveDraft();
+    return this.id;
+  }
+
+  /**
+   * Drops the edits from `deleteIndex` on (numbered as the editor numbers
+   * them) and appends `changes`.
+   */
+  private applyChanges(deleteIndex: number | null, changes: string[]) {
+    const start = deleteIndex === null ? this.changes.length : Math.min(deleteIndex, this.changes.length);
+    if (start === this.changes.length && !changes.length) return;
+    this.changesVersion++;
+    this.changes.length = start;
+    this.changes.push(...changes);
+    if (!this.persist) return;
+    const id = this.id;
+    this.onEdited?.(id);
+    if (!this.stored) {
+      // First edit: store the document with it
+      this.stored = true;
+      this.writeWholeDraft(id);
+      return;
+    }
+    if (this.needsRepair) {
+      this.repairDraft(id);
+      return;
+    }
+    writeDraftChanges(id, this.base, start, changes).catch((error) => {
+      console.warn("[drafts] could not store edits", error);
+      this.repairDraft(id);
+    });
+  }
+
+  /** Whether the opened draft's edits should be folded into Editor.bin now. */
+  shouldCheckpoint() {
+    return (
+      this.persist &&
+      !this.checkpoint &&
+      this.changes.length >= this.checkpointAfter &&
+      isEditorBin(this.fsMap.get("Editor.bin") ?? new Uint8Array())
+    );
+  }
+
+  /**
+   * The editor is about to save its document (Editor.bin) for a checkpoint:
+   * call right before asking it, while it holds every edit and nothing else.
+   */
+  beginCheckpoint() {
+    this.checkpoint = { id: this.id, version: this.changesVersion };
+  }
+
+  private isCurrentCheckpoint() {
+    const checkpoint = this.checkpoint;
+    return Boolean(
+      checkpoint && checkpoint.id === this.id && checkpoint.version === this.changesVersion,
+    );
+  }
+
+  /** Keeps the editor's Editor.bin until the editor is rebuilt. */
+  private finishCheckpoint(bin: Uint8Array) {
+    if (!this.isCurrentCheckpoint() || !isEditorBin(bin)) {
+      console.warn("[drafts] checkpoint skipped: edits arrived or no Editor.bin");
+      this.checkpoint = null;
+      return false;
+    }
+    this.checkpoint!.bin = bin;
+    setTimeout(() => this.onCheckpointReady?.(), 0);
+    return true;
+  }
+
+  /**
+   * Call once the editor that produced the checkpoint is destroyed (it can
+   * send no more edits): makes its Editor.bin the base and empties the log,
+   * unless an edit arrived since. Returns whether it did.
+   */
+  commitCheckpoint() {
+    const bin = this.checkpoint?.bin;
+    const current = this.isCurrentCheckpoint();
+    this.checkpoint = null;
+    if (!bin || !current) return false;
+    const url = this.urlsMap.get("Editor.bin");
+    if (url) URL.revokeObjectURL(url);
+    // A new Map: a queued write may still hold the old one
+    this.fsMap = new Map(this.fsMap);
+    this.fsMap.set("Editor.bin", bin);
+    this.urlsMap.set("Editor.bin", getUrl(bin));
+    console.info(`[drafts] checkpoint: ${this.changes.length} edits folded into Editor.bin`);
+    this.changes = [];
+    this.changesVersion++;
+    // Edits made from now on refer to the new Editor.bin
+    this.base = randomId();
+    this.saveDraft();
+    return true;
   }
 
   /** Set by the editor patch right before an image download (sent as PDF). */
@@ -358,6 +668,44 @@ export class EditorServer {
 
   expectImageExport(format: ImageExportFormat) {
     this.pendingImageExport = format;
+  }
+
+  /** When the editor patch saw a print start (its PDF export follows). */
+  private pendingPrintAt = 0;
+  /** The last printed PDF, released when the next one is made. */
+  private printUrl: string | null = null;
+
+  expectPrint() {
+    this.pendingPrintAt = Date.now();
+  }
+
+  /**
+   * What the export being received is for, read when its first part arrives:
+   * the editor sends large exports in parts, and only the last one starts the
+   * conversion.
+   */
+  private downloadJob: { print: boolean; imageExport: ImageExportFormat | null } = {
+    print: false,
+    imageExport: null,
+  };
+
+  private startDownloadJob(isPdf: boolean, isPdfSave: boolean) {
+    // A print that never reached the server (e.g. an error in the editor)
+    // must not turn a later "Download as PDF" into a print.
+    const print = isPdf && Date.now() - this.pendingPrintAt < 60_000;
+    this.downloadJob = {
+      print,
+      imageExport: isPdf && !isPdfSave && !print ? this.pendingImageExport : null,
+    };
+    this.pendingPrintAt = 0;
+    this.pendingImageExport = null;
+  }
+
+  /** A URL the editor's print frame can load (same origin as the editor). */
+  private makePrintUrl(pdf: Uint8Array) {
+    if (this.printUrl) URL.revokeObjectURL(this.printUrl);
+    this.printUrl = URL.createObjectURL(new Blob([new Uint8Array(pdf)], { type: "application/pdf" }));
+    return this.printUrl;
   }
 
   /** Rasterizes a PDF with x2t: one image for a single page, else a zip. */
@@ -409,6 +757,17 @@ export class EditorServer {
     const url = getUrl(data);
     this.fsMap.set(pathname, data);
     this.urlsMap.set(pathname, url);
+    // Not stored yet: the first edit stores it together with the document
+    if (!this.persist || !this.stored) return url;
+    if (this.needsRepair) {
+      this.repairDraft(this.id);
+    } else {
+      const id = this.id;
+      addDraftFile(id, pathname, data).catch((error) => {
+        console.warn("[drafts] could not store media", pathname, error);
+        this.repairDraft(id);
+      });
+    }
     return url;
   }
 
@@ -491,10 +850,29 @@ export class EditorServer {
       typeof msg === "object" && msg && "type" in msg ? msg.type : null;
     switch (type) {
       case "auth": {
-        const changes: unknown[] = [];
+        // The document may still be loading (opened from a URL or a file):
+        // its edits, and the reply, follow once it is in place.
+        let loaded = true;
+        try {
+          if (this.loadPromise) await this.loadPromise;
+        } catch (err) {
+          console.error(err);
+          loaded = false;
+        }
+        // A checkpoint belongs to the editor that took it
+        if (!this.checkpoint?.bin) this.checkpoint = null;
+        // Edits to replay on the opened document, one entry per edit, in
+        // DocumentServer's format; the editor applies them after "auth".
+        const time = Date.now();
         send({
           type: "authChanges",
-          changes: changes,
+          changes: (loaded ? this.changes : []).map((change) => ({
+            docid: this.id,
+            change: JSON.stringify(change),
+            time,
+            user: user.id + "1",
+            useridoriginal: user.id,
+          })),
         });
         send({
           type: "auth",
@@ -502,8 +880,6 @@ export class EditorServer {
           sessionId: sessionId,
           participants: participants,
           locks: [],
-          //   changes: changes,
-          //   changesIndex: 0,
           indexUser: 1,
           buildVersion: client.buildVersion || "9.3.0",
           buildNumber: client.buildNumber || 9,
@@ -523,35 +899,15 @@ export class EditorServer {
             copy: true,
           },
         });
-
-        try {
-          if (this.loadPromise) {
-            await this.loadPromise;
-          }
-          send({
-            type: "documentOpen",
-            data: {
-              type: "open",
-              status: "ok",
-              data: {
-                ...Object.fromEntries(this.urlsMap),
-              },
-            },
-          });
-        } catch (err) {
-          console.error(err);
-          // TODO: send error message
-          send({
-            type: "documentOpen",
-            data: {
-              type: "open",
-              status: "ok",
-              data: {
-                "Editor.bin": "",
-              },
-            },
-          });
-        }
+        send({
+          type: "documentOpen",
+          data: {
+            type: "open",
+            status: "ok",
+            // TODO: send an error message when loading failed
+            data: loaded ? { ...Object.fromEntries(this.urlsMap) } : { "Editor.bin": "" },
+          },
+        });
         break;
       }
       case "openDocument": {
@@ -587,7 +943,29 @@ export class EditorServer {
           saveLock: false,
         });
         break;
-      case "saveChanges":
+      case "saveChanges": {
+        const save = msg as unknown as {
+          changes: unknown;
+          startSaveChanges?: boolean;
+          endSaveChanges?: boolean;
+          deleteIndex?: number | null;
+        };
+        try {
+          this.applyChanges(
+            save.startSaveChanges ? validIndex(save.deleteIndex) : null,
+            parseChanges(save.changes),
+          );
+        } catch (error) {
+          console.error("[drafts] could not read edits", error);
+        }
+        // A large save comes in parts (websocketMaxPayloadSize, 1.5 MB by
+        // default): the editor sends the next part only after
+        // "savePartChanges". Answering a part with "unSaveLock" ends the
+        // save, and the rest of the edits never arrive.
+        if (save.endSaveChanges === false) {
+          send({ type: "savePartChanges", changesIndex: -1, syncChangesIndex: -1 });
+          break;
+        }
         send({
           type: "unSaveLock",
           index: -1,
@@ -595,6 +973,12 @@ export class EditorServer {
           time: +new Date(),
         });
         break;
+      }
+      case "unLockDocument": {
+        const index = validIndex((msg as unknown as { deleteIndex?: number | null }).deleteIndex);
+        if (index !== null) this.applyChanges(index, []);
+        break;
+      }
       case "getLock":
         send({
           type: "getLock",
@@ -712,12 +1096,19 @@ export class EditorServer {
       const formatTo = cmd.outputformat;
 
       const fromOrigin = cmd.c === "savefromorigin";
+      if (cmd.savetype === AscSaveTypes.PartStart || cmd.savetype === AscSaveTypes.CompleteAll) {
+        this.startDownloadJob(fileTo.endsWith(".pdf"), isPdfSave);
+      }
       // An image download that the editor patch turned into a PDF download
-      const imageExport = fileTo.endsWith(".pdf") && !isPdfSave ? this.pendingImageExport : null;
-      this.pendingImageExport = null;
+      const { print, imageExport } = this.downloadJob;
       let downloadName = fileName;
-      const download = async () => {
+      // A checkpoint: keep the editor's Editor.bin instead of downloading
+      const isCheckpoint = this.checkpoint !== null && !this.checkpoint.bin && !fileTo.endsWith(".pdf");
+      const download = async (): Promise<{ status: string; url?: string }> => {
         const input = mergeBuffers(this.downloadParts);
+        if (isCheckpoint) {
+          return { status: this.finishCheckpoint(input) ? "ok" : "error" };
+        }
         let output: Uint8Array | null;
         if (fileTo.endsWith(".pdf")) {
           output = await this.exportPdf(input, {
@@ -725,6 +1116,11 @@ export class EditorServer {
             noBase64: cmd.nobase64 === true,
             fromOrigin,
           });
+          // Printing: the editor loads the PDF into its print frame
+          if (print) {
+            if (!output) return { status: "error" };
+            return { status: "ok", url: this.makePrintUrl(output) };
+          }
           if (output && imageExport) {
             const images = await this.pdfToImages(output, imageExport);
             output = images?.output ?? null;
@@ -755,7 +1151,7 @@ export class EditorServer {
         return { status: "ok" };
       };
 
-      let result = {
+      let result: { status: string; url?: string } = {
         status: "ok",
       };
 
@@ -788,7 +1184,8 @@ export class EditorServer {
             // sent: "save", or "savefromorigin" for an edited PDF
             type: cmd.c,
             status: result.status,
-            data: "data:,",
+            // A download was made here already; a print needs the PDF's URL
+            data: result.url ?? "data:,",
             filetype: fileTo.split(".").pop(),
           },
         });

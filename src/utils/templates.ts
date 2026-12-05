@@ -12,7 +12,7 @@ export function getTemplates(): Template[] {
   return templatesData as Template[];
 }
 
-export function getRecommendedTemplates(count = 4): Template[] {
+export function getRecommendedTemplates(count = 6): Template[] {
   return getTemplates().slice(0, count);
 }
 

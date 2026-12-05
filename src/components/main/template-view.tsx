@@ -7,11 +7,12 @@ import {
   Table,
   Presentation,
   Loader2,
+  X,
 } from "lucide-react";
 import { m } from "@/paraglide/messages.js";
 import { useLocale } from "@/i18n";
 import { cn } from "@/lib/utils";
-
+import { settingsFocusRing } from "@/components/main/settings-section";
 import type { Template } from "@/utils/templates";
 import { usePageTitle } from "@/hooks/use-page-title";
 
@@ -35,10 +36,12 @@ export function TemplateView({
     setLoadingTemplate(tpl.name);
     try {
       const url = `/files/${encodeURIComponent(tpl.filename)}`;
-      const { getEditorServer } = await import("@/utils/editor/session");
-      const server = getEditorServer();
-      await server.openUrl(url, { fileType: tpl.type, fileName: tpl.filename });
-      await navigate({ to: "/editor" });
+      // The editor opens it from the address, so a reload before any edit
+      // (when there is no draft yet) reopens the template.
+      await navigate({
+        to: "/editor",
+        search: { url, fileType: tpl.type, fileName: tpl.filename },
+      });
     } catch (err) {
       console.error("Failed to open template:", err);
     } finally {
@@ -61,13 +64,13 @@ export function TemplateView({
   const getTypeColor = (type: string) => {
     switch (type) {
       case "pptx":
-        return "text-orange-600 bg-orange-50 border-orange-200 dark:bg-orange-950/30 dark:border-orange-900/50 dark:text-orange-400";
+        return "text-orange-600 bg-orange-50/90 border-orange-200/80 dark:bg-orange-950/60 dark:border-orange-800/60 dark:text-orange-300";
       case "docx":
-        return "text-blue-600 bg-blue-50 border-blue-200 dark:bg-blue-950/30 dark:border-blue-900/50 dark:text-blue-400";
+        return "text-blue-600 bg-blue-50/90 border-blue-200/80 dark:bg-blue-950/60 dark:border-blue-800/60 dark:text-blue-300";
       case "xlsx":
-        return "text-green-600 bg-green-50 border-green-200 dark:bg-green-950/30 dark:border-green-900/50 dark:text-green-400";
+        return "text-green-600 bg-green-50/90 border-green-200/80 dark:bg-green-950/60 dark:border-green-800/60 dark:text-green-300";
       default:
-        return "text-gray-600 bg-gray-50 border-gray-200 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-400";
+        return "text-gray-600 bg-gray-50/90 border-gray-200/80 dark:bg-gray-800/80 dark:border-gray-700 dark:text-gray-300";
     }
   };
 
@@ -87,146 +90,170 @@ export function TemplateView({
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <section className="flex flex-col items-center">
-        <div className="flex flex-col gap-2 mb-8 text-center max-w-2xl mx-auto">
-          <h2 className="text-3xl font-bold tracking-tight">
-            {m.template_library()}
-          </h2>
-          <p className="text-text-secondary">
-            {m.templates_description()}
-          </p>
-        </div>
+      <header className="space-y-2 px-1">
+        <h1 className="text-3xl font-bold tracking-tight">
+          {m.template_library()}
+        </h1>
+        <p className="text-text-secondary">{m.templates_description()}</p>
+      </header>
 
-        {/* Template Search */}
-        <div className="relative w-full max-w-xl mb-12">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-text-secondary" />
-          <input
-            type="text"
-            placeholder={m.search_templates()}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-12 pr-6 py-4 bg-card border border-border rounded-2xl shadow-sm focus:outline-none focus:ring-4 focus:ring-primary/10 focus:border-primary transition-all text-base"
-          />
-        </div>
-
-        {/* Level 1: File Types */}
-        <div className="w-full space-y-4 mb-10">
-          <div className="flex flex-wrap gap-4 justify-center">
-            {types.map((type) => (
+      {/* Filter Bar */}
+      <section className="space-y-4 rounded-2xl border border-border/80 bg-muted/40 p-4 sm:p-5 dark:bg-white/[0.03]">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          {/* Search Input */}
+          <div className="relative flex-1 lg:max-w-md">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
+            <input
+              type="text"
+              placeholder={m.search_templates()}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label={m.search_templates()}
+              className={cn(
+                "h-10 w-full rounded-xl border border-border/80 bg-white pl-10 pr-9 text-sm shadow-xs transition-colors placeholder:text-muted-foreground hover:border-border dark:bg-input/30",
+                settingsFocusRing,
+              )}
+            />
+            {searchQuery && (
               <button
-                key={type.key}
-                onClick={() => setActiveType(type.key)}
-                className={cn(
-                  "flex items-center gap-2 px-6 py-3 rounded-xl border transition-all font-semibold",
-                  activeType === type.key
-                    ? "bg-primary border-primary text-primary-foreground shadow-lg shadow-primary/20 scale-105"
-                    : "bg-card border-border text-foreground hover:border-primary/50 hover:bg-sidebar-hover",
-                )}
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label={m.clear_all_filters()}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-text-secondary transition-colors hover:text-foreground"
               >
-                <type.icon className="w-5 h-5" />
-                {type.name}
+                <X className="h-3.5 w-3.5" />
               </button>
-            ))}
+            )}
           </div>
-        </div>
 
-        <div className="w-full space-y-4 mb-12">
-          <div className="flex flex-wrap gap-2 justify-center">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                className={cn(
-                  "px-4 py-1.5 rounded-full border text-sm font-medium transition-all focus:outline-none",
-                  activeCategory === cat
-                    ? "bg-foreground border-foreground text-background shadow-md"
-                    : "bg-card border-border text-text-secondary hover:border-foreground hover:text-foreground",
-                )}
-              >
-                {cat === "All" ? m.all() : cat}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Template Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8 w-full">
-          {filteredTemplates.length > 0 ? (
-            filteredTemplates.map((tpl, i) => (
-              <button
-                key={i}
-                onClick={() => handleTemplateClick(tpl)}
-                disabled={!!loadingTemplate}
-                className="flex flex-col gap-4 group text-left focus:outline-none"
-              >
-                <div className="aspect-video rounded-2xl border border-border bg-card group-hover:border-primary/50 group-hover:shadow-xl transition-all relative overflow-hidden flex flex-col items-center justify-center">
-                  <img
-                    src={`/files/${encodeURIComponent(tpl.preview)}`}
-                    alt={tpl.name}
-                    className="w-full min-h-full h-auto object-cover object-top group-hover:scale-110 transition-transform duration-700 ease-out"
-                  />
-
-                  {loadingTemplate === tpl.name && (
-                    <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center z-20">
-                      <Loader2 className="w-10 h-10 text-white animate-spin" />
-                    </div>
+          {/* Segmented File Types */}
+          <div
+            role="tablist"
+            aria-label={m.template_library()}
+            className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-border/80 bg-white/70 p-1 dark:bg-white/[0.04]"
+          >
+            {types.map((type) => {
+              const selected = activeType === type.key;
+              return (
+                <button
+                  key={type.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setActiveType(type.key)}
+                  className={cn(
+                    "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all",
+                    settingsFocusRing,
+                    selected
+                      ? "bg-white text-foreground shadow-xs ring-1 ring-border/70 dark:bg-white/10 dark:ring-white/10"
+                      : "text-text-secondary hover:text-foreground",
                   )}
-
-                  <div className="absolute top-3 right-3 z-10">
-                    <div
-                      className={cn(
-                        "px-2.5 py-1 rounded-lg text-[10px] font-black uppercase border shadow-sm",
-                        getTypeColor(tpl.type),
-                      )}
-                    >
-                      {tpl.type}
-                    </div>
-                  </div>
-
-                </div>
-
-                <div className="px-1">
-                  <p className="font-bold text-sm mb-1 group-hover:text-primary transition-colors line-clamp-1">
-                    {tpl.name}
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={cn(
-                        "text-[10px] font-black uppercase tracking-tight",
-                        getTypeColor(tpl.type).split(" ")[0],
-                      )}
-                    >
-                      {tpl.type}
-                    </span>
-                    <span className="text-[10px] text-text-secondary">•</span>
-                    <span className="text-[10px] text-text-secondary font-medium">
-                      {tpl.category}
-                    </span>
-                  </div>
-                </div>
-              </button>
-            ))
-          ) : (
-            <div className="col-span-full py-20 text-center space-y-4">
-              <div className="w-16 h-16 bg-sidebar-hover rounded-full flex items-center justify-center mx-auto">
-                <Search className="w-8 h-8 text-text-secondary" />
-              </div>
-              <p className="text-text-secondary font-medium">
-                {m.no_templates_found()}
-              </p>
-              <button
-                onClick={() => {
-                  setSearchQuery("");
-                  setActiveType("All");
-                  setActiveCategory("All");
-                }}
-                className="text-primary text-sm font-bold hover:underline"
-              >
-                {m.clear_all_filters()}
-              </button>
-            </div>
-          )}
+                >
+                  <type.icon
+                    className={cn(
+                      "h-3.5 w-3.5",
+                      selected ? "text-primary" : "text-text-secondary",
+                    )}
+                  />
+                  {type.name}
+                </button>
+              );
+            })}
+          </div>
         </div>
+
+        {/* Category Pills */}
+        {categories.length > 1 && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            {categories.map((cat) => {
+              const selected = activeCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveCategory(cat)}
+                  className={cn(
+                    "rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                    settingsFocusRing,
+                    selected
+                      ? "border-primary/30 bg-primary/10 text-primary"
+                      : "border-transparent bg-white/70 text-text-secondary hover:border-border/80 hover:text-foreground dark:bg-white/[0.04]",
+                  )}
+                >
+                  {cat === "All" ? m.all() : cat}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Template Grid */}
+      <section className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {filteredTemplates.length > 0 ? (
+          filteredTemplates.map((tpl) => (
+            <button
+              key={tpl.filename}
+              type="button"
+              onClick={() => handleTemplateClick(tpl)}
+              disabled={!!loadingTemplate}
+              className={cn(
+                "group flex flex-col gap-2.5 rounded-xl text-left",
+                settingsFocusRing,
+              )}
+            >
+              <div className="relative flex aspect-video w-full flex-col items-center justify-center overflow-hidden rounded-xl border border-border/80 bg-white shadow-xs transition-all group-hover:border-primary/40 group-hover:shadow-sm dark:bg-white/[0.03]">
+                <img
+                  src={`/files/${encodeURIComponent(tpl.preview)}`}
+                  alt={tpl.name}
+                  className="h-auto min-h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
+                />
+
+                {loadingTemplate === tpl.name && (
+                  <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/35 backdrop-blur-[1px]">
+                    <Loader2 className="h-7 w-7 animate-spin text-white" />
+                  </div>
+                )}
+
+                <span
+                  className={cn(
+                    "absolute top-2.5 right-2.5 z-10 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase backdrop-blur-xs",
+                    getTypeColor(tpl.type),
+                  )}
+                >
+                  {tpl.type}
+                </span>
+              </div>
+
+              <div className="space-y-0.5 px-0.5">
+                <p className="line-clamp-1 text-sm font-medium transition-colors group-hover:text-primary">
+                  {tpl.name}
+                </p>
+                <p className="text-xs text-text-secondary">{tpl.category}</p>
+              </div>
+            </button>
+          ))
+        ) : (
+          <div className="col-span-full rounded-2xl border border-border/80 bg-muted/40 py-16 text-center space-y-3 dark:bg-white/[0.03]">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-border/80 bg-white text-text-secondary shadow-xs dark:bg-white/[0.05]">
+              <Search className="h-5 w-5" />
+            </div>
+            <p className="text-sm font-medium text-text-secondary">
+              {m.no_templates_found()}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setActiveType("All");
+                setActiveCategory("All");
+              }}
+              className="text-xs font-medium text-primary hover:underline"
+            >
+              {m.clear_all_filters()}
+            </button>
+          </div>
+        )}
       </section>
     </div>
   );

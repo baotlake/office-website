@@ -19,6 +19,20 @@
 import { arrangeRows, getThumbnailRows, rowId, rowSizeForRatio, type ThumbnailItem } from "./font-thumbnails";
 import { listAddedFonts } from "./user-fonts";
 import { isEastAsian, type FontSelectInfo } from "./font-file";
+import {
+  fontPromptPending,
+  localFontsPermission,
+  localFontsSupported,
+  trackFontPrompt,
+  whenFontPromptSettled,
+} from "./local-fonts-prompt";
+
+export {
+  localFontsPermission,
+  localFontsSupported,
+  watchLocalFontsPermission,
+  whenFontPromptSettled,
+} from "./local-fonts-prompt";
 
 /** A face from queryLocalFonts(), or one of a font file the user added. */
 type FontData = {
@@ -183,21 +197,6 @@ export function familyAliases(name: string): string[] {
 // ---------------------------------------------------------------------------
 // Catalog
 
-export function localFontsSupported() {
-  return typeof window !== "undefined" && typeof (window as LocalFontWindow).queryLocalFonts === "function";
-}
-
-/** "granted" | "prompt" | "denied" | "unsupported" */
-export async function localFontsPermission(): Promise<string> {
-  if (!localFontsSupported()) return "unsupported";
-  try {
-    const status = await navigator.permissions.query({ name: "local-fonts" as PermissionName });
-    return status.state;
-  } catch {
-    return "prompt";
-  }
-}
-
 const REGULAR_WORDS = new Set(["", "regular", "normal", "book", "roman", "plain", "standard", "upright"]);
 
 /** Maps a face to its family name (incl. non-standard weights) and style slot. */
@@ -355,7 +354,15 @@ export async function prepareEditorFonts({ device }: { device: boolean }) {
  * needed, which requires a user gesture; pass prompt=false to only use an
  * existing grant. Returns the device fonts alone (null when none).
  */
-export async function loadLocalFonts({ prompt = false } = {}): Promise<LocalFontCatalog | null> {
+export function loadLocalFonts({ prompt = false } = {}): Promise<LocalFontCatalog | null> {
+  if (!prompt) return readLocalFonts(false);
+  // A prompt is open already (another switch or card): read the fonts once
+  // it is answered instead of asking twice.
+  if (fontPromptPending()) return whenFontPromptSettled().then(() => readLocalFonts(false));
+  return trackFontPrompt(readLocalFonts(true));
+}
+
+async function readLocalFonts(prompt: boolean): Promise<LocalFontCatalog | null> {
   if (!localFontsSupported()) {
     console.info("[local-fonts] not supported by this browser");
     return null;

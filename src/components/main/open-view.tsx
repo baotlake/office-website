@@ -1,11 +1,25 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { FolderOpen, Clock, X, Loader2 } from "lucide-react";
+import {
+  FolderOpen,
+  Clock,
+  X,
+  Loader2,
+  Plus,
+  Sparkles,
+  ArrowRight,
+  FilePen,
+} from "lucide-react";
 import { m } from "@/paraglide/messages.js";
 import { useLocale } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { FilePickerCard } from "@/components/file-picker-card";
+import { LocalFontsCard } from "@/components/local-fonts-card";
+import { DraftsList } from "@/components/drafts-list";
+import { DraftsDialog } from "@/components/drafts-dialog";
+import { useStorageUsage } from "@/hooks/use-storage-usage";
 import { DocumentIcon } from "@/components/document-icon";
+import { settingsFocusRing } from "@/components/main/settings-section";
 import { getDocConfig } from "@/lib/document-types";
 import type { Template } from "@/utils/templates";
 import { usePageTitle } from "@/hooks/use-page-title";
@@ -14,9 +28,13 @@ import {
   openRecentFile,
   removeRecentFile,
   addRecentFile,
+  formatFileSize,
   formatRelativeTime,
   type RecentFileRecord,
 } from "@/utils/recent-files";
+
+/** Drafts listed on the home page; the rest are in the dialog */
+const HOME_DRAFTS = 6;
 
 export function OpenView({
   recommendedTemplates,
@@ -30,6 +48,9 @@ export function OpenView({
   const [recentFiles, setRecentFiles] = useState<RecentFileRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadingTemplate, setLoadingTemplate] = useState<string | null>(null);
+  const [draftsDialogOpen, setDraftsDialogOpen] = useState(false);
+  const { usage } = useStorageUsage();
+  const drafts = usage?.drafts ?? [];
 
   const navigate = useNavigate();
   // Load recent files on mount
@@ -69,10 +90,9 @@ export function OpenView({
     setLoadingTemplate(tpl.name);
     try {
       const url = `/files/${encodeURIComponent(tpl.filename)}`;
-      const { getEditorServer } = await import("@/utils/editor/session");
-      const server = getEditorServer();
-      await server.openUrl(url, { fileType: tpl.type, fileName: tpl.filename });
-      await navigate({ to: "/editor" });
+      // The editor opens it from the address, so a reload before any edit
+      // (when there is no draft yet) reopens the template.
+      await navigate({ to: "/editor", search: { url, fileType: tpl.type, fileName: tpl.filename } });
     } catch (err) {
       console.error("Failed to open template:", err);
     } finally {
@@ -128,18 +148,24 @@ export function OpenView({
   ];
 
   return (
-    <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <section>
         {/* File Picker Card for uploading files */}
         <FilePickerCard onFileSelectWithHandle={handleFileSelectWithHandle} />
       </section>
 
-      {/* Quick Start Section with a more compact layout */}
-      <section>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold">{m.new()}</h2>
+      {/* Explains device fonts before the browser asks for them */}
+      <LocalFontsCard />
+
+      {/* Quick Start Section */}
+      <section className="space-y-3">
+        <div className="flex items-center gap-2 px-1">
+          <Plus className="h-4 w-4 shrink-0 text-primary/80" />
+          <h2 className="text-[13px] font-semibold tracking-wide text-text-secondary">
+            {m.new()}
+          </h2>
         </div>
-        <div className="grid grid-cols-2 md:flex md:flex-nowrap items-stretch gap-3 mb-4">
+        <div className="grid grid-cols-2 gap-3 md:flex md:flex-nowrap md:items-stretch">
           {newDocTypes.map(({ type, label }) => {
             const doc = getDocConfig(type);
             return (
@@ -148,7 +174,8 @@ export function OpenView({
                 to="/editor"
                 search={{ new: type }}
                 className={cn(
-                  "flex flex-col items-center justify-center gap-2 p-4 bg-muted/40 dark:bg-white/5 border border-border rounded-2xl hover:shadow-lg hover:-translate-y-0.5 transition-all group overflow-hidden md:flex-1 md:min-w-0",
+                  "group flex flex-col items-center justify-center gap-2.5 overflow-hidden rounded-2xl border border-border/80 bg-muted/40 p-4 transition-all hover:bg-white hover:shadow-xs md:min-w-0 md:flex-1 dark:bg-white/[0.03] dark:hover:bg-white/[0.06]",
+                  settingsFocusRing,
                   doc.hoverBorderColor,
                 )}
               >
@@ -160,7 +187,7 @@ export function OpenView({
                   )}
                   iconClassName="group-hover:text-white"
                 />
-                <span className="text-xs font-semibold text-muted-foreground group-hover:text-foreground transition-colors">
+                <span className="text-xs font-medium text-text-secondary transition-colors group-hover:text-foreground">
                   {label}
                 </span>
               </Link>
@@ -170,53 +197,60 @@ export function OpenView({
       </section>
 
       {/* Common Templates */}
-      <section>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold">{m.recommended()}</h2>
+      <section className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 shrink-0 text-primary/80" />
+            <h2 className="text-[13px] font-semibold tracking-wide text-text-secondary">
+              {m.recommended()}
+            </h2>
+          </div>
           <button
+            type="button"
             onClick={() => navigate({ to: "/template" })}
-            className="text-xs text-primary font-medium hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
           >
             {m.more_templates()}
+            <ArrowRight className="h-3 w-3" />
           </button>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-          {recommendedTemplates.map((tpl, i) => (
+        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-6">
+          {recommendedTemplates.map((tpl) => (
             <button
-              key={i}
-              className="flex flex-col gap-2 group text-left focus:outline-none"
+              key={tpl.filename}
+              type="button"
+              className={cn(
+                "group flex flex-col gap-2 rounded-xl text-left",
+                settingsFocusRing,
+              )}
               onClick={() => handleTemplateClick(tpl)}
               disabled={!!loadingTemplate}
             >
-              <div
-                className={cn(
-                  "aspect-16/10 rounded-lg border border-border dark:border-white/5 shadow-sm group-hover:shadow-md group-hover:border-primary/30 transition-all relative overflow-hidden bg-white dark:bg-zinc-900",
-                )}
-              >
+              <div className="relative aspect-16/10 w-full overflow-hidden rounded-xl border border-border/80 bg-white shadow-xs transition-all group-hover:border-primary/40 group-hover:shadow-sm dark:bg-white/[0.03]">
                 <img
                   src={`/files/${encodeURIComponent(tpl.preview)}`}
                   alt={tpl.name}
-                  className="w-full min-h-full h-auto object-cover object-top group-hover:scale-105 transition-transform duration-500 opacity-90 group-hover:opacity-100"
+                  className="h-auto min-h-full w-full object-cover object-top opacity-95 transition-transform duration-500 group-hover:scale-105 group-hover:opacity-100"
                 />
 
                 {loadingTemplate === tpl.name && (
-                  <div className="absolute inset-0 bg-black/20 backdrop-blur-[1px] flex items-center justify-center z-20">
-                    <Loader2 className="w-6 h-6 text-white animate-spin" />
+                  <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/30 backdrop-blur-[1px]">
+                    <Loader2 className="h-5 w-5 animate-spin text-white" />
                   </div>
                 )}
 
-                <div
+                <span
                   className={cn(
-                    "absolute top-2 right-2 px-1.5 py-0.5 rounded text-[10px] font-bold uppercase z-10",
+                    "absolute top-2 right-2 z-10 rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase",
                     getDocConfig(tpl.type).color,
-                    "dark:text-white dark:bg-primary/80",
+                    "dark:bg-zinc-900/80 dark:text-white",
                     getDocConfig(tpl.type).lightBgColor,
                   )}
                 >
                   {tpl.type}
-                </div>
+                </span>
               </div>
-              <span className="text-xs font-semibold truncate group-hover:text-primary transition-colors">
+              <span className="truncate px-0.5 text-xs font-medium transition-colors group-hover:text-primary">
                 {tpl.name}
               </span>
             </button>
@@ -224,52 +258,100 @@ export function OpenView({
         </div>
       </section>
 
+      {/* Drafts: documents with edits kept in this browser */}
+      {drafts.length > 0 && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between gap-3 px-1">
+            <div className="flex items-center gap-2">
+              <FilePen className="h-4 w-4 shrink-0 text-primary/80" />
+              <h2 className="text-[13px] font-semibold tracking-wide text-text-secondary">
+                {m.drafts()}
+              </h2>
+              <span className="text-xs tabular-nums text-text-secondary/75">
+                ·{" "}
+                {m.drafts_usage({
+                  count: drafts.length,
+                  size: formatFileSize(usage!.draftsSize),
+                })}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDraftsDialogOpen(true)}
+              className={cn(
+                "inline-flex shrink-0 items-center gap-1 rounded-md text-xs font-medium text-primary hover:underline",
+                settingsFocusRing,
+              )}
+            >
+              {m.manage()}
+              <ArrowRight className="h-3 w-3" />
+            </button>
+          </div>
+          <DraftsList drafts={drafts.slice(0, HOME_DRAFTS)} layout="grid" />
+        </section>
+      )}
+
+      <DraftsDialog
+        open={draftsDialogOpen}
+        onClose={() => setDraftsDialogOpen(false)}
+      />
+
       {/* Recent Files */}
-      <section>
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold">{m.recent()}</h2>
+      <section className="space-y-3">
+        <div className="flex items-center gap-2 px-1">
+          <Clock className="h-4 w-4 shrink-0 text-primary/80" />
+          <h2 className="text-[13px] font-semibold tracking-wide text-text-secondary">
+            {m.recent()}
+          </h2>
         </div>
         {isLoading ? (
-          <div className="bg-card/50 border border-border rounded-xl overflow-hidden shadow-sm p-12 flex items-center justify-center">
+          <div className="flex items-center justify-center rounded-2xl border border-border/80 bg-muted/40 p-10 dark:bg-white/[0.03]">
             <div className="text-center text-text-secondary">
-              <Clock className="w-8 h-8 mx-auto mb-2 animate-pulse" />
+              <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin" />
               <p className="text-sm">{m.loading_recent_files()}</p>
             </div>
           </div>
         ) : recentFiles.length === 0 ? (
-          <div className="bg-card/50 border border-border rounded-xl overflow-hidden shadow-sm p-12 flex items-center justify-center">
-            <div className="text-center text-text-secondary">
-              <FolderOpen className="w-12 h-12 mx-auto mb-3 opacity-40" />
-              <p className="text-sm font-medium mb-1">{m.no_recent_files()}</p>
-              <p className="text-xs">
-                {m.recent_files_description()}
+          <div className="flex items-center justify-center rounded-2xl border border-border/80 bg-muted/40 p-10 dark:bg-white/[0.03]">
+            <div className="space-y-1.5 text-center text-text-secondary">
+              <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-border/80 bg-white shadow-xs dark:bg-white/[0.05]">
+                <FolderOpen className="h-5 w-5 text-text-secondary/80" />
+              </div>
+              <p className="text-sm font-medium text-foreground">
+                {m.no_recent_files()}
               </p>
+              <p className="text-xs">{m.recent_files_description()}</p>
             </div>
           </div>
         ) : (
-          <div className="">
+          <div className="divide-y divide-border/70 overflow-hidden rounded-2xl border border-border/80 bg-muted/40 dark:bg-white/[0.03]">
             {recentFiles.map((file) => (
               <div
                 key={file.path}
                 onClick={() => handleRecentFileClick(file)}
-                className="w-full flex items-center justify-between px-5 py-3.5 hover:bg-sidebar-hover border-b border-border last:border-0 transition-colors group"
+                className="group flex w-full cursor-pointer items-center justify-between px-4 py-3 transition-colors hover:bg-white/80 dark:hover:bg-white/[0.04]"
                 title={m.reopen_file()}
               >
-                <div className="flex items-center gap-4">
+                <div className="flex min-w-0 items-center gap-3.5">
                   <DocumentIcon type={file.type} size="sm" />
-                  <div className="text-left">
-                    <p className="font-semibold text-sm">{file.name}</p>
-                    <p className="text-[10px] text-text-secondary">
+                  <div className="min-w-0 text-left">
+                    <p className="truncate text-sm font-medium">{file.name}</p>
+                    <p className="text-xs text-text-secondary">
                       {formatRelativeTime(file.updatedAt)}
                     </p>
                   </div>
                 </div>
                 <button
+                  type="button"
                   onClick={(e) => handleRemoveRecentFile(e, file.path)}
-                  className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-border/50 rounded"
+                  className={cn(
+                    "rounded-lg p-1.5 text-text-secondary opacity-0 transition-all hover:bg-border/50 hover:text-foreground group-hover:opacity-100 focus-visible:opacity-100",
+                    settingsFocusRing,
+                  )}
                   title={m.remove_from_recent()}
+                  aria-label={m.remove_from_recent()}
                 >
-                  <X className="w-4 h-4 text-text-secondary" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
             ))}

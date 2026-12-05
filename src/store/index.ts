@@ -43,17 +43,28 @@ export const useAppStore = create<AppState>()(
   persist(
     (set) => ({
       // Settings Initial State
-      name: "Me",
+      // Empty means "use the localized default author name" (m.default_author_name).
+      name: "",
       language: LocaleExtend.Auto,
       theme: "theme-white",
       plugins: "featured",
-      localFonts: false,
+      // On unless the user turns it off; the browser still asks for permission.
+      localFonts: true,
 
       // Settings Actions
       setState: (newState) => set((state) => ({ ...state, ...newState })),
     }),
     {
       name: "office-state",
+      version: 2,
+      migrate: (persisted, version) => {
+        const state = persisted as Partial<AppState>;
+        // v0 stored the placeholder "Me" as the name; treat it as unset.
+        if (version < 1 && state?.name === "Me") state.name = "";
+        // v2 turns device fonts on by default (v1 had them off unless chosen).
+        if (version < 2 && state) state.localFonts = true;
+        return state as AppState;
+      },
       // Persist user preferences only.
       partialize: (state) => ({
         name: state.name,

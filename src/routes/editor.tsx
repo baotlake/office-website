@@ -3,6 +3,7 @@ import { EditorPage } from "@/components/editor/page";
 import { useSyncLanguagePreference } from "@/i18n";
 
 interface EditorSearch {
+  draft?: string;
   editing?: string;
   fileId?: string;
   fileName?: string;
@@ -15,6 +16,7 @@ interface EditorSearch {
 
 export const Route = createFileRoute("/editor")({
   validateSearch: (search): EditorSearch => ({
+    draft: typeof search.draft === "string" ? search.draft : undefined,
     editing: typeof search.editing === "string" ? search.editing : undefined,
     fileId: typeof search.fileId === "string" ? search.fileId : undefined,
     fileName: typeof search.fileName === "string" ? search.fileName : undefined,

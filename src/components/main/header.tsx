@@ -4,12 +4,13 @@ import {
   Presentation,
   FileType2,
 } from "lucide-react";
-import { useNavigate } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { PropsWithChildren } from "react";
 import { m } from "@/paraglide/messages.js";
 import { useLocale } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { InstallAppButton } from "@/components/install-app-button";
+import { settingsFocusRing } from "@/components/main/settings-section";
 
 export function Header({ children }: PropsWithChildren<{ className?: string }>) {
   const navigate = useNavigate();
@@ -19,57 +20,66 @@ export function Header({ children }: PropsWithChildren<{ className?: string }>) 
       type: "docx",
       icon: FileText,
       color:
-        "text-blue-600 bg-blue-50 dark:bg-blue-900/40 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60",
+        "text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-500/15",
     },
     {
       type: "xlsx",
       icon: Sheet,
       color:
-        "text-green-600 bg-green-50 dark:bg-green-900/40 dark:text-green-400 hover:bg-green-100 dark:hover:bg-green-900/60",
+        "text-green-600 hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-500/15",
     },
     {
       type: "pptx",
       icon: Presentation,
       color:
-        "text-orange-600 bg-orange-50 dark:bg-orange-900/40 dark:text-orange-400 hover:bg-orange-100 dark:hover:bg-orange-900/60",
+        "text-orange-600 hover:bg-orange-50 dark:text-orange-400 dark:hover:bg-orange-500/15",
     },
     {
       type: "pdf",
       icon: FileType2,
       color:
-        "text-red-600 bg-red-50 dark:bg-red-900/40 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-900/60",
+        "text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/15",
     },
   ];
 
   return (
-    <header className="h-16 flex items-center justify-between px-4 z-20 w-full shrink-0">
-      <div className="flex items-center gap-3">
-        <div className="flex items-center justify-center">
-          <img src="/logo.svg" className="h-10 w-10" alt="ZIZIYI Office logo" />
-        </div>
-        <h1 className="text-xl font-extrabold tracking-normal text-foreground leading-5">
-          {"ZIZIYI OFFICE"}
-        </h1>
-      </div>
+    <header className="z-20 flex h-14 w-full shrink-0 items-center justify-between px-4 md:px-5">
+      <Link
+        to="/"
+        className={cn(
+          "flex items-center gap-2.5 rounded-lg py-1 pr-2 transition-opacity hover:opacity-85",
+          settingsFocusRing,
+        )}
+      >
+        <img src="/logo.svg" className="h-8 w-8" alt="ZIZIYI Office logo" />
+        <span className="text-[15px] font-bold tracking-tight text-foreground">
+          ZIZIYI Office
+        </span>
+      </Link>
 
       {children}
 
       <div className="flex items-center gap-2">
         <InstallAppButton />
-        <div className="hidden items-center gap-2 md:flex">
+        <div className="hidden items-center gap-0.5 rounded-xl border border-border/80 bg-white/80 p-1 shadow-xs md:flex dark:bg-white/[0.04]">
           {quickActions.map((action) => {
             const type = action.type;
             return (
               <button
                 key={action.type}
-                onClick={() => navigate({ to: "/editor", search: { new: action.type } })}
+                type="button"
+                onClick={() =>
+                  navigate({ to: "/editor", search: { new: action.type } })
+                }
                 className={cn(
-                  "p-2 rounded-lg transition-all duration-200 flex items-center justify-center cursor-pointer",
+                  "flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg transition-colors",
+                  settingsFocusRing,
                   action.color,
                 )}
                 title={m.new_document_type({ type })}
+                aria-label={m.new_document_type({ type })}
               >
-                <action.icon className="w-5 h-5" />
+                <action.icon className="h-4 w-4" />
               </button>
             );
           })}
