@@ -125,10 +125,14 @@ export function OpenView({
     }
 
     // Open the file and navigate to editor
-    const { getEditorServer } = await import("@/utils/editor/session");
-    const server = getEditorServer();
-    await server.open(file);
-    await navigate({ to: "/editor" });
+    const [{ getEditorServer }, { openLocalFile }] = await Promise.all([
+      import("@/utils/editor/session"),
+      import("@/utils/editor/open-file"),
+    ]);
+    // Continues the file's draft if it has one; with a handle, saving
+    // writes back to the file
+    const draft = await openLocalFile(getEditorServer(), file, { handle });
+    await navigate(draft ? { to: "/editor", search: { draft } } : { to: "/editor" });
   };
 
   const newDocTypes = [

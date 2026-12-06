@@ -17,7 +17,10 @@ import { getEditorServer } from "@/utils/editor/session";
 import { EditorBridge } from "@/utils/editor/bridge";
 import { registerOfficeTools } from "@/utils/editor/webmcp";
 import { patchImageExport } from "@/utils/editor/image-export";
-import { patchPrint } from "@/utils/editor/print";
+import { patchDownload, patchPrint } from "@/utils/editor/print";
+import { createSaver } from "@/utils/editor/save";
+import { createSaveToasts, downloadBlob, showOpenNotice } from "@/components/editor/save-toasts";
+import { Toaster } from "@/components/ui/sonner";
 import {
   getLocalFontCatalog,
   getMergedFonts,
@@ -201,7 +204,13 @@ export function EditorPage() {
         patchImageExport(iframe.contentWindow, (format) => server.expectImageExport(format));
         // Print: the PDF export is answered with a URL to print, not a download
         patchPrint(iframe.contentWindow, () => server.expectPrint());
+        // File → Download as: downloaded; any other export is a save
+        patchDownload(iframe.contentWindow, () => server.expectDownload());
       }
+      // Opening a file continued its draft: tell the user
+      const notice = server.openNotice;
+      server.openNotice = null;
+      if (notice) showOpenNotice(notice);
       // A long replayed log: fold it into the document now, while the editor
       // holds exactly the replayed edits and has nothing to undo.
       const checkpointing = Boolean(iframe.contentWindow && server.shouldCheckpoint());
@@ -423,6 +432,18 @@ export function EditorPage() {
       if (!controller.signal.aborted) rememberDraft(id);
     };
     server.onEdited = () => thumbnails?.markEdited();
+    // Saving (Ctrl+S, the Save button) writes the file instead of downloading it
+    const save = createSaver(createSaveToasts(), { download: downloadBlob });
+    server.saveHandler = async (request) => {
+      const result = await save(request);
+      // Saved to a new file: list it with the recently opened files
+      if (result?.kind === "local" && result.handle !== request.location?.handle) {
+        import("@/utils/recent-files")
+          .then(({ addRecentFile }) => addRecentFile(result.handle))
+          .catch((error) => console.warn("[save] could not remember the file", error));
+      }
+      return result;
+    };
 
     const init = async () => {
       // Added font files and device fonts (only with an existing permission
@@ -445,8 +466,8 @@ export function EditorPage() {
         ? await server.openDraft(draftId, { signal: controller.signal })
         : null;
       if (draft) {
-        // Restored edits have not been saved to a file
-        if (draft.changes) isDirty.current = true;
+        // Restored edits that have not been saved to a file
+        if (draft.changes && server.getSaveState?.().unsaved !== false) isDirty.current = true;
       } else if (newDoc) {
         await server.openNew(newDoc, { signal: controller.signal });
       } else if (fileUrl && !fileId && isSameOrigin(fileUrl)) {
@@ -510,6 +531,7 @@ export function EditorPage() {
       server.onCheckpointReady = null;
       server.onDraftStored = null;
       server.onEdited = null;
+      server.saveHandler = null;
       MockSocket.off("connect", server.handleConnect);
       MockSocket.off("disconnect", server.handleDisconnect);
       editor?.destroyEditor?.();
@@ -526,6 +548,9 @@ export function EditorPage() {
       {/* Opened straight from a download, the user may not have seen the
           home page's offer: make it here once the editor has loaded. */}
       <LocalFontsCard floating delay={5000} />
+      {/* Save prompts and results: above the editor's status bar, next to its
+          own save status (the fonts card is at the bottom right) */}
+      <Toaster position="bottom-center" offset={{ bottom: 40 }} />
       <div className="w-screen h-screen">
         <div id="placeholder">
           <iframe className="hidden h-0 w-0" src={APP_ROOT + PRELOAD_HTML} />

@@ -1,4 +1,5 @@
 import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from "idb";
+import type { DocumentLocation } from "./save";
 
 /**
  * Persistent drafts: the document as it was opened (Editor.bin, or the PDF,
@@ -16,8 +17,32 @@ export interface DraftMeta {
   count: number;
   /** Where the user was in the document (see view-position.ts) */
   view?: unknown;
+  /** Counts the edits ever made (unlike `count`, never goes down) */
+  revision?: number;
+  /** The last save to a file, and the revision it contained */
+  saved?: SavedRevision;
+  /** Where the document is saved (see save.ts) */
+  location?: DocumentLocation;
+  /** The file it was opened from, as it was then (to find the draft when it is opened again) */
+  source?: FileSource;
   createdAt: number;
   updatedAt: number;
+}
+
+export interface FileSource {
+  name: string;
+  /** Modification time and size (save.ts fileVersion) */
+  version: string;
+}
+
+export interface SavedRevision {
+  revision: number;
+  at: number;
+}
+
+/** Whether a draft has edits that are not in a file: such a draft is never removed automatically. */
+export function hasUnsavedEdits(meta: Pick<DraftMeta, "revision" | "saved">) {
+  return (meta.revision ?? 0) > (meta.saved?.revision ?? 0);
 }
 
 export interface DraftData {
@@ -43,8 +68,9 @@ interface DraftsDB extends DBSchema {
 const STORES = ["drafts", "files", "changes", "thumbnails"] as const;
 
 const DB_NAME = "office-drafts";
-const MAX_DRAFTS = 20;
-const MAX_AGE = 30 * 24 * 60 * 60 * 1000;
+/** Drafts whose edits are all saved to a file are copies: kept for a while to continue from */
+const MAX_SAVED_DRAFTS = 20;
+const MAX_SAVED_AGE = 30 * 24 * 60 * 60 * 1000;
 
 let dbPromise: Promise<IDBPDatabase<DraftsDB>> | null = null;
 
@@ -135,6 +161,10 @@ export interface DraftState {
   fileType: string;
   base: string;
   view?: unknown;
+  revision: number;
+  saved?: SavedRevision;
+  location?: DocumentLocation;
+  source?: FileSource;
   files: Map<string, Uint8Array>;
   changes: string[];
 }
@@ -163,6 +193,10 @@ export function writeDraft(id: string, getState: () => DraftState | null) {
         fileType: state.fileType,
         base: state.base,
         view: state.view ?? previous?.view,
+        revision: state.revision,
+        saved: state.saved,
+        location: state.location,
+        source: state.source,
         count: state.changes.length,
         createdAt: previous?.createdAt ?? now,
         updatedAt: now,
@@ -204,7 +238,13 @@ export class DraftGapError extends Error {
  * write failed) or fewer than `start` edits: the draft then keeps an older,
  * consistent state.
  */
-export function writeDraftChanges(id: string, base: string, start: number, changes: string[]) {
+export function writeDraftChanges(
+  id: string,
+  base: string,
+  start: number,
+  changes: string[],
+  revision: number,
+) {
   return enqueue(async () => {
     const db = await getDB();
     const tx = db.transaction(["drafts", "changes"], "readwrite");
@@ -218,7 +258,7 @@ export function writeDraftChanges(id: string, base: string, start: number, chang
     }
     await store.delete(changesFrom(id, start));
     await Promise.all(changes.map((change, i) => store.put(change, [id, start + i])));
-    await drafts.put({ ...meta, count: start + changes.length, updatedAt: Date.now() });
+    await drafts.put({ ...meta, count: start + changes.length, revision, updatedAt: Date.now() });
     await tx.done;
   });
 }
@@ -234,6 +274,26 @@ export function saveDraftView(id: string, view: unknown) {
     const tx = db.transaction("drafts", "readwrite");
     const meta = await tx.store.get(id);
     if (meta) await tx.store.put({ ...meta, view });
+    await tx.done;
+  });
+}
+
+/**
+ * Records a save to a file: the revision it contained and where it went.
+ * A draft that is not stored is left alone (its first write includes them).
+ */
+export function markDraftSaved(
+  id: string,
+  saved: SavedRevision,
+  location: DocumentLocation | undefined,
+  /** The file's name, when saved under another one */
+  renamed?: { title: string; fileType: string },
+) {
+  return enqueue(async () => {
+    const db = await getDB();
+    const tx = db.transaction("drafts", "readwrite");
+    const meta = await tx.store.get(id);
+    if (meta) await tx.store.put({ ...meta, ...renamed, saved, location });
     await tx.done;
   });
 }
@@ -304,6 +364,8 @@ export interface DraftSummary extends DraftMeta {
   inUse: boolean;
   /** A picture of its first page (WebP), if one was taken */
   thumbnail?: Blob;
+  /** Has edits that are not saved to a file */
+  unsaved: boolean;
 }
 
 /** Stored drafts, most recent first, with their size, for the settings page. */
@@ -332,6 +394,7 @@ export function listDraftSummaries(): Promise<DraftSummary[]> {
         size,
         inUse: busy.has(meta.id),
         thumbnail: thumbnail instanceof Blob ? thumbnail : undefined,
+        unsaved: hasUnsavedEdits(meta),
       });
     }
     return result;
@@ -387,12 +450,18 @@ async function removeDraft(db: IDBPDatabase<DraftsDB>, id: string) {
   ]);
 }
 
-/** Keeps the most recent drafts; `keep` is never removed. */
+/**
+ * Removes old drafts whose edits are all saved to a file (keeping the most
+ * recent ones). A draft with unsaved edits may be the only copy of them: it
+ * is only removed by the user. `keep` is never removed.
+ */
 async function pruneDrafts(db: IDBPDatabase<DraftsDB>, keep: string) {
-  const drafts = (await db.getAllFromIndex("drafts", "updatedAt")).reverse();
+  const saved = (await db.getAllFromIndex("drafts", "updatedAt"))
+    .reverse()
+    .filter((draft) => !hasUnsavedEdits(draft));
   const now = Date.now();
-  const stale = drafts.filter(
-    (draft, i) => draft.id !== keep && (i >= MAX_DRAFTS || now - draft.updatedAt > MAX_AGE),
+  const stale = saved.filter(
+    (draft, i) => draft.id !== keep && (i >= MAX_SAVED_DRAFTS || now - draft.updatedAt > MAX_SAVED_AGE),
   );
   for (const draft of stale) await removeDraft(db, draft.id);
 }

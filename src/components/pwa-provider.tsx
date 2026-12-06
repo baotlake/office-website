@@ -64,10 +64,14 @@ export function PwaProvider({ children }: { children: ReactNode }) {
   const openFile = useCallback(async (
     file: File, handle: FileSystemFileHandle | undefined, signal: AbortSignal,
   ) => {
-    const { getEditorServer } = await import("@/utils/editor/session");
+    const [{ getEditorServer }, { openLocalFile }] = await Promise.all([
+      import("@/utils/editor/session"),
+      import("@/utils/editor/open-file"),
+    ]);
     signal.throwIfAborted();
     if (!canOpenFile()) return;
-    await getEditorServer().open(file, { signal });
+    // Continues the file's draft if it has one
+    const draft = await openLocalFile(getEditorServer(), file, { signal, handle });
     signal.throwIfAborted();
     if (!canOpenFile()) return;
 
@@ -81,7 +85,11 @@ export function PwaProvider({ children }: { children: ReactNode }) {
       }
     }
     signal.throwIfAborted();
-    if (canOpenFile()) await navigate({ to: "/editor", replace: true });
+    if (canOpenFile()) {
+      await navigate(
+        draft ? { to: "/editor", search: { draft }, replace: true } : { to: "/editor", replace: true },
+      );
+    }
   }, [canOpenFile, navigate]);
 
   useEffect(() => {

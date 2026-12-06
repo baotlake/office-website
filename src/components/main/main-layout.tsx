@@ -73,10 +73,14 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
               console.error("Failed to save dropped file to recent:", err);
             }
           }
-          const { getEditorServer } = await import("@/utils/editor/session");
-          const server = getEditorServer();
-          await server.open(file);
-          await navigate({ to: "/editor" });
+          const [{ getEditorServer }, { openLocalFile }] = await Promise.all([
+            import("@/utils/editor/session"),
+            import("@/utils/editor/open-file"),
+          ]);
+          // Continues the file's draft if it has one; a dropped file's
+          // handle (Chromium) lets saving write back to it
+          const draft = await openLocalFile(getEditorServer(), file, { handle });
+          await navigate(draft ? { to: "/editor", search: { draft } } : { to: "/editor" });
         }}
       />
 

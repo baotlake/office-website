@@ -18,7 +18,19 @@ import {
 import { allPlugins, featuredPlugins, getPluginsData } from "./plugins";
 import { countZipEntries, type ImageExportFormat } from "./image-export";
 import { handleLocalFontRequest } from "./local-fonts";
-import { addDraftFile, loadDraft, saveDraftView, writeDraft, writeDraftChanges, type DraftState } from "./drafts";
+import {
+  addDraftFile,
+  hasUnsavedEdits,
+  loadDraft,
+  markDraftSaved,
+  saveDraftView,
+  writeDraft,
+  writeDraftChanges,
+  type DraftState,
+  type FileSource,
+  type SavedRevision,
+} from "./drafts";
+import { extensionOf, fileVersion, localLocation, withExtension, type DocumentLocation, type SaveRequest, type SaveResult } from "./save";
 
 const blankDocumentFiles: Partial<Record<DocumentType, string>> = {
   [DocumentType.Word]: "/blank/docx-v1.bin",
@@ -103,6 +115,31 @@ function parseChanges(changes: unknown): string[] {
   return list;
 }
 
+/** "macrosArray" as UTF-16, as it appears in a serialized change */
+const MACROS_MARK = [..."macrosArray"].map((char) => char + "\0").join("");
+
+/**
+ * Whether a batch of edits only records the editor's own bookkeeping, not a
+ * change the user made. The spreadsheet editor, after the first save,
+ * sends its macro settings (a change holding "macrosArray") with a small
+ * marker change: the saved file is the same, so it does not unsave it.
+ */
+export function isBookkeepingBatch(changes: string[]) {
+  let macros = false;
+  for (const change of changes) {
+    const data = change.slice(change.indexOf(";") + 1);
+    let bytes: string;
+    try {
+      bytes = atob(data);
+    } catch {
+      return false;
+    }
+    if (bytes.includes(MACROS_MARK)) macros = true;
+    else if (bytes.length > 16) return false;
+  }
+  return macros;
+}
+
 const IMAGE_EXT: Record<string, string> = {
   "image/png": "png",
   "image/jpeg": "jpg",
@@ -135,6 +172,19 @@ function getUrl(data: Uint8Array, type?: string) {
     type: type || "application/octet-stream",
   });
   return URL.createObjectURL(blob);
+}
+
+type ExportIntent = "print" | "download" | "save";
+
+const MIME_TYPES: Record<string, string> = {
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  pdf: "application/pdf",
+};
+
+function mimeType(ext: string) {
+  return MIME_TYPES[ext] ?? "application/octet-stream";
 }
 
 export class EditorServer {
@@ -200,6 +250,26 @@ export class EditorServer {
   private base = "";
   /** Where the user was in the document (view-position.ts); kept with the draft */
   private view: unknown = null;
+  /** Counts the edits made to the document (stored with the draft) */
+  private revision = 0;
+  /** The last save to a file */
+  private saved: SavedRevision | null = null;
+  /** Where the document is saved (see save.ts) */
+  private location: DocumentLocation | null = null;
+  /** The file it was opened from (kept with the draft, see open-file.ts) */
+  private source: FileSource | null = null;
+  /**
+   * Set when opening a file continued its draft, for the editor page to
+   * tell the user (see open-file.ts); read once.
+   */
+  openNotice: { kind: "continued" | "file-changed"; name: string } | null = null;
+  /**
+   * Saves the document to a file (save.ts). Without one, saving downloads
+   * the file as before.
+   */
+  saveHandler: ((request: SaveRequest) => Promise<SaveResult>) | null = null;
+  /** Called when the save state changes (a save finished, or an edit after one) */
+  onSaveStateChange: (() => void) | null = null;
   /** Write the document and its edits to IndexedDB, so it survives a reload */
   private persist = typeof indexedDB !== "undefined";
 
@@ -232,6 +302,10 @@ export class EditorServer {
     this.needsRepair = false;
     this.stored = false;
     this.view = null;
+    this.revision = 0;
+    this.saved = null;
+    this.location = null;
+    this.source = null;
   }
 
   private beginOpen(signal?: AbortSignal) {
@@ -248,8 +322,14 @@ export class EditorServer {
   async open(
     file: File,
     {
-      fileType, fileName, signal,
-    }: { fileType?: string; fileName?: string; signal?: AbortSignal } = {},
+      fileType, fileName, signal, handle,
+    }: {
+      fileType?: string;
+      fileName?: string;
+      signal?: AbortSignal;
+      /** The file's handle, if it was opened from one: saving writes back to it */
+      handle?: FileSystemFileHandle;
+    } = {},
   ) {
     const assertCurrent = this.beginOpen(signal);
     const title = fileName || file.name;
@@ -269,6 +349,8 @@ export class EditorServer {
     this.fileType = resolvedFileType;
     this.file = file;
     this.title = title;
+    this.location = handle ? localLocation(handle, file) : null;
+    this.source = { name: file.name, version: fileVersion(file) };
     if (prepared) {
       this.replaceDocumentData(prepared);
       this.loadPromise = null;
@@ -443,6 +525,10 @@ export class EditorServer {
       fileType: this.fileType,
       base: this.base,
       view: this.view ?? undefined,
+      revision: this.revision,
+      saved: this.saved ?? undefined,
+      location: this.location ?? undefined,
+      source: this.source ?? undefined,
       files: new Map(this.fsMap),
       changes: this.changes.slice(),
     };
@@ -531,6 +617,10 @@ export class EditorServer {
     this.changes = draft.changes;
     this.base = draft.meta.base;
     this.view = draft.meta.view ?? null;
+    this.revision = draft.meta.revision ?? 0;
+    this.saved = draft.meta.saved ?? null;
+    this.location = draft.meta.location ?? null;
+    this.source = draft.meta.source ?? null;
     this.stored = true;
     return {
       id,
@@ -539,12 +629,20 @@ export class EditorServer {
     };
   }
 
-  /** Where the user was in the current document, if known. */
   /** The current document's draft id, once it is stored (or its first write is queued) */
   getStoredDraftId() {
     return this.persist && this.stored ? this.id : null;
   }
 
+  /** Whether the document has edits not saved to a file, and where it is saved. */
+  getSaveState() {
+    return {
+      unsaved: hasUnsavedEdits({ revision: this.revision, saved: this.saved ?? undefined }),
+      location: this.location,
+    };
+  }
+
+  /** Where the user was in the current document, if known. */
   getView() {
     return this.view;
   }
@@ -582,6 +680,11 @@ export class EditorServer {
     this.changesVersion++;
     this.changes.length = start;
     this.changes.push(...changes);
+    const wasSaved = !this.getSaveState().unsaved;
+    if (!(wasSaved && changes.length && changes.length <= 4 && isBookkeepingBatch(changes))) {
+      this.revision++;
+      if (wasSaved) this.onSaveStateChange?.();
+    }
     if (!this.persist) return;
     const id = this.id;
     this.onEdited?.(id);
@@ -595,7 +698,7 @@ export class EditorServer {
       this.repairDraft(id);
       return;
     }
-    writeDraftChanges(id, this.base, start, changes).catch((error) => {
+    writeDraftChanges(id, this.base, start, changes, this.revision).catch((error) => {
       console.warn("[drafts] could not store edits", error);
       this.repairDraft(id);
     });
@@ -672,6 +775,8 @@ export class EditorServer {
 
   /** When the editor patch saw a print start (its PDF export follows). */
   private pendingPrintAt = 0;
+  /** When the editor patch saw a download start (File → Download as) */
+  private pendingDownloadAt = 0;
   /** The last printed PDF, released when the next one is made. */
   private printUrl: string | null = null;
 
@@ -679,26 +784,108 @@ export class EditorServer {
     this.pendingPrintAt = Date.now();
   }
 
+  expectDownload() {
+    this.pendingDownloadAt = Date.now();
+  }
+
   /**
    * What the export being received is for, read when its first part arrives:
    * the editor sends large exports in parts, and only the last one starts the
    * conversion.
    */
-  private downloadJob: { print: boolean; imageExport: ImageExportFormat | null } = {
-    print: false,
+  private downloadJob: { intent: ExportIntent; imageExport: ImageExportFormat | null } = {
+    intent: "download",
     imageExport: null,
   };
 
-  private startDownloadJob(isPdf: boolean, isPdfSave: boolean) {
-    // A print that never reached the server (e.g. an error in the editor)
-    // must not turn a later "Download as PDF" into a print.
-    const print = isPdf && Date.now() - this.pendingPrintAt < 60_000;
+  /**
+   * What an export is for. Print and File → Download as are marked by the
+   * editor patches (print.ts); any other export of the document is a save
+   * (Ctrl+S, the Save button: sdkjs calls its own save function, which
+   * can't be patched, and sends the same request as a download).
+   */
+  private startDownloadJob(isPdf: boolean, isPdfSave: boolean, command: string) {
+    // A mark whose export never reached the server (e.g. an error in the
+    // editor) must not change what a later export is for.
+    const now = Date.now();
+    const intent: ExportIntent =
+      isPdf && now - this.pendingPrintAt < 60_000
+        ? "print"
+        : now - this.pendingDownloadAt < 60_000
+          ? "download"
+          : command === "save" || command === "savefromorigin"
+            ? "save"
+            : "download";
     this.downloadJob = {
-      print,
-      imageExport: isPdf && !isPdfSave && !print ? this.pendingImageExport : null,
+      intent,
+      imageExport: isPdf && !isPdfSave && intent === "download" ? this.pendingImageExport : null,
     };
     this.pendingPrintAt = 0;
+    this.pendingDownloadAt = 0;
     this.pendingImageExport = null;
+  }
+
+  /**
+   * Saves the produced file (`data`) through the save handler; the request
+   * starts before the file is ready, so that a permission prompt can still
+   * use the key press that asked to save.
+   */
+  private startSave(name: string, ext: string, data: Promise<Uint8Array | null>) {
+    const handler = this.saveHandler!;
+    const id = this.id;
+    const revision = this.revision;
+    const location = this.location;
+    // One save at a time: a second Ctrl+S while the first asks where to save
+    // goes to the place the first one picked, not to a second picker.
+    this.saveQueue = this.saveQueue.then(() =>
+      handler({
+        name,
+        ext,
+        data: data.then((bytes) => (bytes ? new Blob([new Uint8Array(bytes)], { type: mimeType(ext) }) : null)),
+        location: this.id === id ? this.location : location,
+      }).then(
+        (saved) => {
+          if (saved) this.markSaved(id, revision, saved);
+        },
+        (error) => console.warn("[save] could not save", error),
+      ),
+    );
+  }
+
+  private saveQueue: Promise<void> = Promise.resolve();
+
+  /**
+   * Gives the document a new name, in the editor too: its title (header,
+   * and the name its later exports ask for) changes with a "meta" message,
+   * as DocumentServer sends after a rename.
+   */
+  private rename(title: string) {
+    this.title = title;
+    // A .doc saved as .docx: the same kind of document, a new format
+    const ext = extensionOf(title);
+    if (ext && getDocumentType(ext) === getDocumentType(this.fileType)) this.fileType = ext;
+    this.send({ type: "meta", messages: { title } });
+    return { title, fileType: this.fileType };
+  }
+
+  /** Records that `revision` of document `id` was saved to `location`. */
+  private markSaved(id: string, revision: number, location: DocumentLocation) {
+    const saved = { revision, at: Date.now() };
+    let renamed: { title: string; fileType: string } | undefined;
+    if (this.id === id) {
+      this.saved = saved;
+      this.location = location;
+      // Saved under another name (save as): the document takes that name
+      if (location.name !== this.title) {
+        renamed = this.rename(location.name);
+      }
+      this.onSaveStateChange?.();
+    }
+    if (this.persist && (this.id !== id || this.stored)) {
+      markDraftSaved(id, saved, location, renamed).catch((error) => {
+        console.warn("[drafts] could not record the save", error);
+      });
+    }
   }
 
   /** A URL the editor's print frame can load (same origin as the editor). */
@@ -1097,10 +1284,11 @@ export class EditorServer {
 
       const fromOrigin = cmd.c === "savefromorigin";
       if (cmd.savetype === AscSaveTypes.PartStart || cmd.savetype === AscSaveTypes.CompleteAll) {
-        this.startDownloadJob(fileTo.endsWith(".pdf"), isPdfSave);
+        this.startDownloadJob(fileTo.endsWith(".pdf"), isPdfSave, cmd.c);
       }
       // An image download that the editor patch turned into a PDF download
-      const { print, imageExport } = this.downloadJob;
+      const { intent, imageExport } = this.downloadJob;
+      const print = intent === "print";
       let downloadName = fileName;
       // A checkpoint: keep the editor's Editor.bin instead of downloading
       const isCheckpoint = this.checkpoint !== null && !this.checkpoint.bin && !fileTo.endsWith(".pdf");
@@ -1109,31 +1297,51 @@ export class EditorServer {
         if (isCheckpoint) {
           return { status: this.finishCheckpoint(input) ? "ok" : "error" };
         }
+        let resolveSave: ((output: Uint8Array | null) => void) | null = null;
+        if (intent === "save" && this.saveHandler) {
+          const ext = extensionOf(fileTo);
+          this.startSave(
+            withExtension(fileName, ext),
+            ext,
+            new Promise((resolve) => (resolveSave = resolve)),
+          );
+        }
         let output: Uint8Array | null;
-        if (fileTo.endsWith(".pdf")) {
-          output = await this.exportPdf(input, {
-            // Missing means base64, as in older editors
-            noBase64: cmd.nobase64 === true,
-            fromOrigin,
-          });
-          // Printing: the editor loads the PDF into its print frame
-          if (print) {
-            if (!output) return { status: "error" };
-            return { status: "ok", url: this.makePrintUrl(output) };
+        try {
+          if (fileTo.endsWith(".pdf")) {
+            output = await this.exportPdf(input, {
+              // Missing means base64, as in older editors
+              noBase64: cmd.nobase64 === true,
+              fromOrigin,
+            });
+            // Printing: the editor loads the PDF into its print frame
+            if (print) {
+              if (!output) return { status: "error" };
+              return { status: "ok", url: this.makePrintUrl(output) };
+            }
+            if (output && imageExport) {
+              const images = await this.pdfToImages(output, imageExport);
+              output = images?.output ?? null;
+              if (images) downloadName = fileName.replace(/\.[^.]*$/, "") + "." + images.ext;
+            }
+          } else {
+            ({ output } = await converter.convert({
+              data: input.buffer,
+              fileFrom: cmd.format == "pdf" ? "from.pdf" : "from.bin",
+              fileTo: fileTo,
+              formatTo: formatTo,
+              media: Object.fromEntries(this.fsMap),
+            }));
           }
-          if (output && imageExport) {
-            const images = await this.pdfToImages(output, imageExport);
-            output = images?.output ?? null;
-            if (images) downloadName = fileName.replace(/\.[^.]*$/, "") + "." + images.ext;
-          }
-        } else {
-          ({ output } = await converter.convert({
-            data: input.buffer,
-            fileFrom: cmd.format == "pdf" ? "from.pdf" : "from.bin",
-            fileTo: fileTo,
-            formatTo: formatTo,
-            media: Object.fromEntries(this.fsMap),
-          }));
+        } catch (error) {
+          // The save handler waits for the file: tell it there is none
+          (resolveSave as ((output: Uint8Array | null) => void) | null)?.(null);
+          throw error;
+        }
+        // Saving: the save handler writes the file (or asks where to)
+        if (resolveSave) {
+          (resolveSave as (output: Uint8Array | null) => void)(output);
+          return { status: output ? "ok" : "error" };
         }
         if (!output) {
           console.error("Conversion failed");

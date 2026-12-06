@@ -53,6 +53,8 @@ const { EditorPage } = await bundle("src/components/editor/page.tsx", "page.mjs"
   "@/components/install-extension-dialog": "export default ()=>null;",
   "@/components/local-fonts-card": "export const LocalFontsCard = () => null;",
   "@/hooks/use-storage-usage": "export const notifyStorageChanged = () => {};",
+  "@/components/ui/sonner": "export const Toaster = () => null;",
+  "@/components/editor/save-toasts": "export const createSaveToasts = () => ({}); export const downloadBlob = () => {}; export const showOpenNotice = () => {};",
   "@tanstack/react-router": "export const useNavigate = () => (to) => globalThis.__editorTest.navigated.push(to);",
 });
 
@@ -129,6 +131,11 @@ const { EditorServer: StoredServer } = await bundle("src/utils/editor/server.ts"
     const d = globalThis.__drafts;
     const gap = () => Object.assign(new Error("gap"), { name: "DraftGapError" });
     export const loadDraft = async () => null;
+    export const hasUnsavedEdits = (meta) => (meta.revision ?? 0) > (meta.saved?.revision ?? 0);
+    export const markDraftSaved = (id, saved, location) => d.run(() => {
+      const draft = d.db.get(id);
+      if (draft) Object.assign(draft, { saved, location });
+    });
     export const saveDraftView = (id, view) => d.run(() => {
       const draft = d.db.get(id);
       if (draft) draft.view = view;

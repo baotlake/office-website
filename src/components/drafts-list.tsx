@@ -69,6 +69,16 @@ function DraftPreview({ draft }: { draft: DraftSummary }) {
   );
 }
 
+/** Edits not saved to a file: such a draft is never cleaned up automatically. */
+function UnsavedMark() {
+  return (
+    <span title={m.unsaved_hint()} className="inline-flex shrink-0 items-center gap-1 text-amber-700 dark:text-amber-400">
+      <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+      {m.unsaved()}
+    </span>
+  );
+}
+
 function InUseBadge() {
   return (
     <span
@@ -220,8 +230,9 @@ export function DraftsList({
                 <p className="truncate text-xs font-medium transition-colors group-hover:text-primary">
                   {title}
                 </p>
-                <p className="truncate text-[11px] tabular-nums text-text-secondary">
-                  {meta}
+                <p className="flex items-center gap-1.5 truncate text-[11px] tabular-nums text-text-secondary">
+                  {draft.unsaved && <UnsavedMark />}
+                  <span className="truncate">{meta}</span>
                 </p>
               </Link>
             </li>
@@ -291,8 +302,9 @@ export function DraftsList({
                     <p className="truncate text-sm font-medium">{title}</p>
                     {draft.inUse && <InUseBadge />}
                   </div>
-                  <p className="truncate text-xs tabular-nums text-text-secondary">
-                    {details.join(" · ")}
+                  <p className="flex items-center gap-1.5 truncate text-xs tabular-nums text-text-secondary">
+                    {draft.unsaved && <UnsavedMark />}
+                    <span className="truncate">{details.join(" · ")}</span>
                   </p>
                 </Link>
                 <Link
