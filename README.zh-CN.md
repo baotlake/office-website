@@ -5,7 +5,7 @@
 <h1 align="center">ZIZIYI Office</h1>
 
 <p align="center">
-  <strong>一款现代化、本地优先的 Office 文档预览与编辑解决方案。</strong>
+  <strong>在浏览器里打开、编辑和保存 Word、Excel、PowerPoint 文件。免费、私密、无需安装。</strong>
 </p>
 
 <p align="center">
@@ -32,84 +32,62 @@
 
 ## 🚀 概览
 
-**ZIZIYI Office** 是一款强大的 Web 应用程序，旨在为您提供在浏览器中直接查看和编辑 Office 文档（Word、Excel、PowerPoint）的无缝体验。它基于“本地优先”的设计理念，在提供桌面级编辑体验的同时，确保您的文档隐私和安全。
+**ZIZIYI Office** 让你直接在浏览器里打开、编辑和新建 Word、Excel、PowerPoint 文档——无需安装，无需注册，也不用上传文件。文档始终留在你自己的电脑上：在本机打开、在本机编辑、在本机保存。
 
-### 🌍 访问选项
+### 🌍 访问地址
 
-- **亚太地区优化访问 ([o.ziziyi.com](https://o.ziziyi.com/))**：部署于 EdgeOne 平台。域名更简短易记，且在亚太地区（如中国、日本、新加坡等）网络连接速度更快。
-- **全球通用访问 ([office.ziziyi.com](https://office.ziziyi.com/))**：部署于 Cloudflare Pages 平台。建议亚太地区以外的用户使用。
+- **[o.ziziyi.com](https://o.ziziyi.com/)**：亚太地区（中国、日本、新加坡等）访问更快，域名也更好记。
+- **[office.ziziyi.com](https://office.ziziyi.com/)**：推荐亚太以外地区使用。
 
-## ✨ 核心特性
+## ✨ 亮点
 
-- **📂 多格式支持**: 支持打开和编辑 `.docx`、`.xlsx` 和 `.pptx` 文件。
-- **🔒 本地优先**: 所有文件均在浏览器本地处理，确保数据隐私。
-- **⚡ 快速且响应迅速**: 基于 TanStack Start 构建，并针对性能进行了优化。
-- **🛠️ 丰富工具**: 集成了先进的编辑功能。
-- **📦 持久化存储**: 使用 IndexedDB 进行本地文件管理。
-- **🌐 云端集成**: 通过 Uppy 轻松选择文件（支持 Google Drive、Dropbox、OneDrive）。
+- **📂 支持常用 Office 文件**：Word、Excel、PowerPoint（`.docx`、`.xlsx`、`.pptx`），旧版 `.doc`、`.xls`、`.ppt`，以及 PDF。
+- **🔒 隐私优先**：文件在浏览器里打开和编辑，不会上传到服务器。
+- **💾 像桌面软件一样保存**：按 `Ctrl+S`，修改直接写回你打开的文件。新文档第一次保存时选好位置，之后一直保存到那里。
+- **📝 不怕丢失修改**：每一处修改都会随时保留。刷新页面、关掉标签页、重启浏览器，修改都还在；再次打开同一文件，会从上次的地方继续。
+- **🖼️ 最近文档一目了然**：最近编辑的文档带缩略图预览，没保存的会明确标出来。
+- **🖨️ 打印与导出**：打印、另存为 PDF 等其他格式，或把页面导出为图片。
+- **🔤 使用你的字体**：可以使用电脑上已安装的字体，也可以添加字体文件，让文档按原样显示。
+- **📲 安装为应用**：像桌面软件一样安装，并直接用它打开电脑上的 Office 文件。
+- **🧩 模板与插件**：从现成模板开始，并使用内置插件。
+- **🤖 支持 AI 助手**：浏览器里的 AI 智能体可以通过 WebMCP 读取和编辑当前文档。
+- **🌐 50 多种语言**：支持简体中文、繁體中文、English、日本語、Deutsch、Français、Español 等多种语言。
 
-## 🛠️ 技术栈
+## 💾 保存文档
 
-- **框架**: [TanStack Start](https://tanstack.com/start)
-- **状态管理**: [Zustand](https://github.com/pmndrs/zustand)
-- **UI 组件**: [Radix UI](https://www.radix-ui.com/) & [Lucide Icons](https://lucide.dev/)
-- **数据库**: [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API) (通过 `idb`)
-- **部署**: [Cloudflare Pages](https://pages.cloudflare.com/)
+修改总是先保留在浏览器里，不会丢失。保存则是把它们写进文件：
 
-## 🛠️ 快速开始
+- **保存**（`Ctrl+S`）会更新你打开的文件。如果期间文件被其他程序改过，可以选择覆盖还是另存副本。
+- **另存为/下载** 和以前一样，下载一份所选格式的副本。
+- 首页会给有未保存修改的文档标上 **未保存**。修改都已保存的旧副本会自动清理。
 
-### 前提条件
+| 浏览器 | 保存 |
+| --- | --- |
+| Chrome、Edge（桌面版） | 直接保存到你的文件 |
+| Safari、Firefox、移动端浏览器 | 修改保留在浏览器中，需要文件时下载一份副本 |
 
-- Node.js 22+
-- pnpm (推荐)
+## 👩‍💻 开发者
 
-### 安装步骤
+基于 [TanStack Start](https://tanstack.com/start)、[ONLYOFFICE](https://github.com/ONLYOFFICE/web-apps) 和浏览器内文档转换（[x2t WASM](https://github.com/cryptpad/onlyoffice-x2t-wasm)）构建。网站以静态文件部署，所有文档处理都在浏览器中完成。
 
-1. 克隆仓库:
+### 快速开始
 
-   ```bash
-   git clone <repository-url>
-   cd website
-   ```
+需要 Node.js 22+ 和 pnpm。
 
-2. 安装依赖:
+```bash
+pnpm install
+pnpm dev          # http://localhost:3000
+pnpm test         # 单元测试
+pnpm check        # lint + 类型检查
+```
 
-   ```bash
-   pnpm install
-   ```
+如需使用自定义的本地 OnlyOffice 资源目录，复制 `.env.example` 为 `.env` 并设置 `VITE_APP_ROOT`。
 
-   如需使用自定义的本地 OnlyOffice 静态资源目录，将 `.env.example` 复制为
-   `.env`，并设置 `VITE_APP_ROOT`。
+### 构建与部署
 
-3. 启动开发服务器:
-
-   ```bash
-   pnpm dev
-   ```
-
-4. 在浏览器中访问 [http://localhost:3000](http://localhost:3000)。
-
-## 🚢 部署
-
-### 安装为应用
-
-通过 HTTPS（或 localhost）访问时，支持的浏览器可将网站安装为独立应用。
-浏览器提供安装能力时，页面会显示“安装应用”按钮；应用菜单还包含新建文档快捷方式。
-
-桌面版 Chrome、Edge 等 Chromium 浏览器安装应用并批准文件处理后，可在系统的
-“打开方式”中使用本应用打开 DOCX、DOC、XLSX、XLS、PPTX、PPT 和 PDF。
-每个文件通过 `/open` 入口在新应用窗口中打开。不支持文件关联的浏览器仍可使用
-文件选择器和拖放。此安装功能不提供离线编辑，也不会新增 Service Worker；
-编辑器现有的 Service Worker 继续管理自身资源。
-
-项目使用 TanStack Start 路由和静态预渲染。生产部署仅托管
-`dist/client` 静态文件，不运行 TanStack Start 的服务端产物。因此应保持文档
-处理在浏览器内完成；若需要 server function，需先将部署方式调整为运行
-`dist/server`。
-
-- **生产环境构建**: `pnpm build`
-- **静态产物目录**: `dist/client`
-- **Docker 镜像**: `./build.sh [DocumentServer 版本] [资源修订号]`
+- **生产构建**：`pnpm build`
+- **静态产物**：`dist/client`（不使用 TanStack Start 的服务端产物，文档处理保持在浏览器中）
+- **Docker 镜像**：`./build.sh [DocumentServer 版本] [资源版本]`
 
 ## 🤝 贡献
 

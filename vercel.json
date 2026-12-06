@@ -20,7 +20,7 @@
       ]
     },
     {
-      "source": "/x2t-:path*",
+      "source": "/x2t-:hash/:path*",
       "headers": [
         {
           "key": "Content-Encoding",
