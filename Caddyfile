@@ -1,12 +1,11 @@
 :80 {
     root * /srv
 
-    # Serve static files; return a genuine 404 if the file doesn't exist
-    # (do NOT fall back to index.html — Next.js static export has a real
-    # HTML file for every route, and a fake 200 would pollute caches).
+    # Serve prerendered static files; return a genuine 404 if the file
+    # doesn't exist. Do not fall back to index.html.
     file_server
 
-    # Next.js static export writes /foo/index.html and /foo.html.
+    # TanStack Start prerender writes /foo/index.html.
     # Try both variants so clean URLs work, but stop there.
     try_files {path} {path}.html {path}/index.html
 
@@ -23,6 +22,28 @@
     }
     header @onlyoffice_versioned Cache-Control "public, max-age=31556952, immutable"
 
+    # Cache versioned blank document templates (1 year)
+    @blank_documents {
+        path /blank/*
+    }
+    header @blank_documents Cache-Control "public, max-age=31556952, immutable"
+
+    # HTML should never be cached aggressively, otherwise a stale shell can
+    # reference removed hashed JS assets and the page appears non-interactive.
+    @html_shell {
+        path /
+        path /about
+        path /template
+        path /settings
+        path /editor
+        path /open
+        path *.html
+    }
+    header @html_shell Cache-Control "no-store"
+
+    @app_manifest path /manifest.webmanifest
+    header @app_manifest Cache-Control "no-cache"
+
     # Brotli-encoded x2t wasm
     @x2t_wasm {
         path /x2t/x2t.wasm
@@ -31,6 +52,7 @@
 
     # Brotli-encoded x2t versioned bundles
     @x2t_suffix {
+        path /x2t-*
         path /x2t-*/*
     }
     header @x2t_suffix Content-Encoding br

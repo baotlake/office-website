@@ -5,12 +5,33 @@
     Content-Encoding: br
     Cache-Control: public, max-age=31556952, immutable
 
-/v9.3.0.24-*
+/v*-*
     Cache-Control: public, max-age=31556952, immutable
 
-# nextjs
-/_next/static/*
+/blank/*
     Cache-Control: public, max-age=31556952, immutable
+
+# html shell
+/
+    Cache-Control: no-store
+/about
+    Cache-Control: no-store
+/template
+    Cache-Control: no-store
+/settings
+    Cache-Control: no-store
+/editor
+    Cache-Control: no-store
+/open
+    Cache-Control: no-store
+/manifest.webmanifest
+    Cache-Control: no-cache
+/*.html
+    Cache-Control: no-store
+
+# app assets
+/assets/*
+  Cache-Control: public, max-age=31556952, immutable
 /*.txt
     Cache-Control: public, max-age=600
 /*.json

@@ -13,22 +13,27 @@
     "isolatedModules": true,
     "jsx": "react-jsx",
     "incremental": true,
-    "plugins": [
-      {
-        "name": "next"
-      }
-    ],
+    "types": ["vite/client"],
+    "baseUrl": ".",
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": [
-    "next-env.d.ts",
-    "**/*.ts",
-    "**/*.tsx",
-    ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts",
-    "**/*.mts"
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "*.ts",
+    "*.mts"
   ],
-  "exclude": ["node_modules", "public", "out"]
+  "exclude": [
+    "node_modules",
+    "public",
+    "dist",
+    "out",
+    ".next",
+    ".output",
+    ".tanstack",
+    ".vinxi",
+    ".wrangler"
+  ]
 }

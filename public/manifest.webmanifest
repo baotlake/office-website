@@ -1,0 +1,39 @@
+{
+  "id": "/",
+  "name": "ZIZIYI Office",
+  "short_name": "ZIZIYI Office",
+  "description": "Open Word, Excel, PowerPoint, and PDF files privately in your browser.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ff5900",
+  "categories": ["productivity", "business"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "New Word document", "url": "/editor?new=docx" },
+    { "name": "New Excel spreadsheet", "url": "/editor?new=xlsx" },
+    { "name": "New PowerPoint presentation", "url": "/editor?new=pptx" }
+  ],
+  "launch_handler": { "client_mode": "navigate-new" },
+  "file_handlers": [
+    {
+      "action": "/open",
+      "launch_type": "multiple-clients",
+      "accept": {
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
+        "application/msword": [".doc"],
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
+        "application/vnd.ms-excel": [".xls"],
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"],
+        "application/vnd.ms-powerpoint": [".ppt"],
+        "application/pdf": [".pdf"]
+      }
+    }
+  ]
+}

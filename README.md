@@ -5,12 +5,12 @@
 <h1 align="center">ZIZIYI Office</h1>
 
 <p align="center">
-  <strong>A modern, local-first Office document preview and editing solution.</strong>
+  <strong>Open, edit and save Word, Excel and PowerPoint files in your browser. Free, private, nothing to install.</strong>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/version-0.1.0-blue.svg" alt="Version">
-  <img src="https://img.shields.io/badge/framework-Next.js%2015-black.svg" alt="Framework">
+  <img src="https://img.shields.io/badge/framework-TanStack%20Start-black.svg" alt="Framework">
   <img src="https://img.shields.io/badge/license-AGPL%20v3-orange.svg" alt="License">
   <a href="https://office.ziziyi.com/">
     <img src="https://img.shields.io/badge/website-office.ziziyi.com-blue.svg" alt="Website">
@@ -32,67 +32,62 @@
 
 ## 🚀 Overview
 
-**ZIZIYI Office** is a powerful web application designed to provide a seamless experience for viewing and editing Office documents (Word, Excel, PowerPoint) directly in your browser. Built with a "local-first" philosophy, it ensures your documents remain private and secure while providing a desktop-class editing experience.
+**ZIZIYI Office** lets you open, edit and create Word, Excel and PowerPoint documents right in your browser — no installation, no sign-up, no uploads. Your documents never leave your computer: they are opened, edited and saved on your own device.
 
-### 🌍 Access Options
+### 🌍 Where to Use It
 
-- **Global ([office.ziziyi.com](https://office.ziziyi.com/))**: Hosted on Cloudflare Pages. Recommended for users outside the Asia-Pacific region.
-- **Asia-Pacific Optimized ([o.ziziyi.com](https://o.ziziyi.com/))**: Hosted on EdgeOne. Features a shorter, easier-to-remember domain and offers faster access for users in the Asia-Pacific region (e.g., China, Japan, Singapore).
+- **[office.ziziyi.com](https://office.ziziyi.com/)**: recommended worldwide.
+- **[o.ziziyi.com](https://o.ziziyi.com/)**: faster in the Asia-Pacific region (China, Japan, Singapore and nearby).
 
-## ✨ Key Features
+## ✨ Highlights
 
-- **📂 Multi-Format Support**: Open and edit `.docx`, `.xlsx`, and `.pptx` files.
-- **🔒 Local-First**: Files are processed locally in your browser, ensuring data privacy.
-- **⚡ Fast & Responsive**: Built with Next.js 15+ and optimized for performance.
-- **🛠️ Rich Tools**: Integrated with advanced editing capabilities.
-- **📦 Persistent Storage**: Uses IndexedDB for local file management.
-- **🌐 Cloud Integration**: Easy file selection via Uppy (Google Drive, Dropbox, OneDrive).
+- **📂 Works with your Office files**: Word, Excel and PowerPoint (`.docx`, `.xlsx`, `.pptx`), older `.doc`, `.xls`, `.ppt` files, and PDF.
+- **🔒 Private by design**: Files are opened and edited in your browser and are never uploaded to a server.
+- **💾 Saves like a desktop app**: Press `Ctrl+S` and your changes go straight back into the file you opened. New documents ask where to save once, then keep saving there.
+- **📝 Never lose your work**: Every change is kept as you type. Refresh the page, close the tab or restart the browser — your edits are still there, and opening the file again picks up where you left off.
+- **🖼️ See your recent work at a glance**: Recent documents show a thumbnail preview, and unsaved ones are clearly marked.
+- **🖨️ Print and export**: Print, download in other formats such as PDF, or export pages as images.
+- **🔤 Your fonts**: Use the fonts installed on your computer, or add your own font files, so documents look the way they should.
+- **📲 Install as an app**: Install it like a desktop app and open Office files with it from your computer.
+- **🧩 Templates and plugins**: Start from ready-made templates and use built-in plugins.
+- **🤖 Works with AI assistants**: AI agents in the browser can read and edit the open document through WebMCP.
+- **🌐 50+ languages**: Available in English, 简体中文, 繁體中文, 日本語, Deutsch, Français, Español and many more.
 
-## 🛠️ Technology Stack
+## 💾 Saving Your Documents
 
-- **Framework**: [Next.js](https://nextjs.org/)
-- **State Management**: [Zustand](https://github.com/pmndrs/zustand)
-- **UI Components**: [Radix UI](https://www.radix-ui.com/) & [Lucide Icons](https://lucide.dev/)
-- **Database**: [IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API) (via `idb`)
-- **Deployment**: [Cloudflare Pages](https://pages.cloudflare.com/)
+Your edits are always kept in the browser first, so nothing is lost. Saving puts them into a file:
 
-## 🛠️ Getting Started
+- **Save** (`Ctrl+S`) updates the file you opened. If it was changed by another program in the meantime, you choose whether to overwrite it or save a copy.
+- **Download as** gives you a copy in another format, as before.
+- Documents with unsaved changes are marked **Unsaved** on the home page. Older copies whose changes are already saved are tidied up automatically.
 
-### Prerequisites
+| Browser | Saving |
+| --- | --- |
+| Chrome, Edge (desktop) | Saves directly to your file |
+| Safari, Firefox, mobile browsers | Changes are kept in the browser; download a copy to get the file |
 
-- Node.js 22+
-- pnpm (recommended)
+## 👩‍💻 For Developers
 
-### Installation
+Built with [TanStack Start](https://tanstack.com/start), [ONLYOFFICE](https://github.com/ONLYOFFICE/web-apps) and in-browser document conversion ([x2t WASM](https://github.com/cryptpad/onlyoffice-x2t-wasm)). The site is deployed as static files; all document processing happens in the browser.
 
-1. Clone the repository:
+### Getting Started
 
-   ```bash
-   git clone <repository-url>
-   cd website
-   ```
+Requires Node.js 22+ and pnpm.
 
-2. Install dependencies:
+```bash
+pnpm install
+pnpm dev          # http://localhost:3000
+pnpm test         # unit tests
+pnpm check        # lint + typecheck
+```
 
-   ```bash
-   pnpm install
-   ```
+To use a custom local OnlyOffice asset directory, copy `.env.example` to `.env` and set `VITE_APP_ROOT`.
 
-3. Run the development server:
+### Build and Deploy
 
-   ```bash
-   pnpm dev
-   ```
-
-4. Open [http://localhost:3000](http://localhost:3000) in your browser.
-
-## 🚢 Deployment
-
-The project is configured for Cloudflare Pages.
-
-- **Production Build**: `pnpm build`
-- **Deploy to Production**: `pnpm deploy`
-- **Deploy Preview**: `pnpm deploy:preview`
+- **Production build**: `pnpm build`
+- **Static output**: `dist/client` (the TanStack Start server output is not used; keep document processing in the browser)
+- **Docker image**: `./build.sh [DocumentServer version] [asset revision]`
 
 ## 🤝 Contributing
 
