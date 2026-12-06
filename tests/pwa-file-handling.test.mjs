@@ -49,7 +49,7 @@ const serverBundle = await build({
   plugins: [{ name: "converter", setup(builder) {
     builder.onResolve({ filter: /^\.\/x2t$/ }, () => ({ path: "converter", namespace: "stub" }));
     builder.onLoad({ filter: /.*/, namespace: "stub" }, () => ({
-      contents: "export const converter = {convert: params => globalThis.__pwaTest.convert(params)};",
+      contents: "export const converter = {use() {}, convert: params => globalThis.__pwaTest.convert(params)};",
     }));
   } }],
 });

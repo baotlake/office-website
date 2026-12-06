@@ -87,6 +87,7 @@ function mount({ ready = true, search = "?new=docx", hash = "", hasDocument = tr
     openUrl(url, options) { openedUrls.push({ url, ...options }); },
     openDraft: async (id) => (id === "saved" ? (drafts.push(id), { id, changes: 2 }) : null),
     hasDocument: () => hasDocument, forkDraft: () => "copy", commitCheckpoint() {},
+    getEditorVersion: () => ({ id: "9.3", root: "/v1", x2t: "/x2t/" }),
     getDocument: () => ({ fileType: "docx", key: "doc1" }), getUser: () => ({}), setClient() {},
   };
   const drafts = [];
@@ -97,10 +98,11 @@ function mount({ ready = true, search = "?new=docx", hash = "", hasDocument = tr
     history: { state: null, replaceState: (_state, _title, url) => replaced.push(String(url)) },
     DocsAPI: ready ? { DocEditor } : undefined,
   };
+  // The page also adds a <link rel="preload"> for api.js: only the <script> counts
   globalThis.document = {
-    querySelector: () => appended ? script : null,
-    createElement: () => script,
-    head: { appendChild() { appended = true; } },
+    querySelector: (selector) => (appended && selector.startsWith("script") ? script : null),
+    createElement: (tag) => (tag === "script" ? script : { tag }),
+    head: { appendChild(element) { if (element === script) appended = true; } },
   };
   EditorPage();
   const cleanup = effect();
@@ -108,7 +110,7 @@ function mount({ ready = true, search = "?new=docx", hash = "", hasDocument = tr
 }
 
 const { EditorServer } = await bundle("src/utils/editor/server.ts", "server.mjs", {
-  "./x2t": "export const converter = {};",
+  "./x2t": "export const converter = { use() {} };",
 });
 
 // The server with an in-memory draft store that follows the real store's
@@ -128,7 +130,7 @@ globalThis.__drafts = {
   },
 };
 const { EditorServer: StoredServer } = await bundle("src/utils/editor/server.ts", "server-drafts.mjs", {
-  "./x2t": "export const converter = {};",
+  "./x2t": "export const converter = { use() {} };",
   "./drafts": `
     const d = globalThis.__drafts;
     const gap = () => Object.assign(new Error("gap"), { name: "DraftGapError" });

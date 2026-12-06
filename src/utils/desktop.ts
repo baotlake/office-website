@@ -1,6 +1,6 @@
 
 
-import { APP_ROOT } from "./editor/utils";
+import { getActiveEditorVersion } from "./editor/versions";
 
 export const desktop = {
     IsLocalFile: () => true,
@@ -185,7 +185,7 @@ export const desktop = {
     LoadFontBase64: (name: string) => {
         console.log("LoadFontBase64", name)
         const xhr = new XMLHttpRequest();
-        xhr.open("GET", `${APP_ROOT}/fonts/${name}`, false);
+        xhr.open("GET", `${getActiveEditorVersion().root}/fonts/${name}`, false);
         xhr.send();
 
         let binary = '';

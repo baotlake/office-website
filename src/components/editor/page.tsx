@@ -3,11 +3,11 @@ import { useNavigate } from "@tanstack/react-router";
 import { useAppStore, useResolvedLanguage, useHasHydrated } from "@/store";
 import {
   API_JS,
-  APP_ROOT,
   getDocumentType,
   isDocumentExtension,
 } from "@/utils/editor/utils";
 import { releaseEditorDownloads, warmEditor } from "@/utils/editor/warm";
+import { getPreferredEditorVersion } from "@/utils/editor/versions";
 import io, { MockSocket } from "@/utils/editor/socket";
 import { createFetchProxy } from "@/utils/editor/fetch";
 import { createXHRProxy } from "@/utils/editor/xhr";
@@ -100,6 +100,9 @@ function rememberDraft(id: string) {
   }
 }
 
+/** Which editor version's api.js defined window.DocsAPI (one per version) */
+let loadedApiUrl: string | null = null;
+
 export function EditorPage() {
   const server = getEditorServer();
   const navigate = useNavigate();
@@ -128,7 +131,6 @@ export function EditorPage() {
   useLayoutEffect(() => {
     if (!hasHydrated) return;
 
-    const apiUrl = APP_ROOT + API_JS;
     const searchParams = new URLSearchParams(window.location.search);
     const fragmentParams = new URLSearchParams(window.location.hash.slice(1));
     const getParam = (name: string) => searchParams.get(name) ?? fragmentParams.get(name);
@@ -407,13 +409,23 @@ export function EditorPage() {
 
     const loadEditor = () => {
       if (controller.signal.aborted) return;
-      if (window.DocsAPI?.DocEditor) {
+      // The editor version of this document (a draft keeps its own)
+      const apiUrl = server.getEditorVersion().root + API_JS;
+      if (window.DocsAPI?.DocEditor && loadedApiUrl === apiUrl) {
         createEditor();
         return;
       }
       let script = document.querySelector<HTMLScriptElement>(
         `script[src="${apiUrl}"]`,
       );
+      if (loadedApiUrl !== apiUrl) {
+        // Another version's api.js defined DocsAPI for an earlier document:
+        // run this version's (again, if it ran before: its tag won't load twice)
+        delete window.DocsAPI;
+        script?.remove();
+        script = null;
+        loadedApiUrl = apiUrl;
+      }
       const isNewScript = !script;
       if (!script) {
         script = document.createElement("script");
@@ -451,7 +463,11 @@ export function EditorPage() {
     // Download this editor's files now, all at once, instead of one after
     // another once the editor page asks for them (warm.ts)
     let warmed: ReturnType<typeof getDocumentType> | null = null;
-    const warm = (fileType: string | null | undefined) => {
+    const warm = (
+      fileType: string | null | undefined,
+      // Before the document is open: the version new documents get
+      version = getPreferredEditorVersion(),
+    ) => {
       // Only a known format says which editor (unknown ones would mean Word)
       if (!fileType || !isDocumentExtension(fileType)) return;
       const type = getDocumentType(fileType);
@@ -459,13 +475,15 @@ export function EditorPage() {
       if (type === warmed) return;
       warmed = type;
       // Only a head start: the editor loads its files itself anyway
-      warmEditor(type, { priority: "high" }).catch(() => {});
+      warmEditor(type, { priority: "high", version }).catch(() => {});
     };
 
     const init = async () => {
       // The editor's first page (its skeleton) waits for api.js: ask for it
       // before the editor's large files, which would share the bandwidth.
-      // The <script> added later (loadEditor) uses this download.
+      // The <script> added later (loadEditor) uses this download. A draft's
+      // version is only known once it is read: the one new documents get.
+      const apiUrl = getPreferredEditorVersion().root + API_JS;
       if (!window.DocsAPI?.DocEditor && !document.querySelector(`link[rel="preload"][href="${apiUrl}"]`)) {
         const link = document.createElement("link");
         link.rel = "preload";
@@ -535,7 +553,7 @@ export function EditorPage() {
         return;
       }
       if (controller.signal.aborted) return;
-      if (server.hasDocument()) warm(server.getDocument().fileType);
+      if (server.hasDocument()) warm(server.getDocument().fileType, server.getEditorVersion());
       if (server.hasDocument()) {
         const { key } = server.getDocument();
         // Open in another tab too: continue here as a copy (its address is

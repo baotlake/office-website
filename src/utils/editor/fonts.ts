@@ -6,10 +6,11 @@
  * (sdkjs/common/AllFonts.js + fonts/<id>), so we reuse those files instead of
  * hosting a second copy.
  *
- * The editor pages may load sdkjs and fonts from another host than APP_ROOT,
- * so the location is taken from where the editor actually got AllFonts.js.
+ * The editor pages may load sdkjs and fonts from another host than their
+ * own folder, so the location is taken from where the editor actually got
+ * AllFonts.js.
  */
-import { APP_ROOT } from "./utils";
+import { getActiveEditorVersion } from "./versions";
 import { encodeSelectRecord, getFaceBytes, getMergedFonts, isEmbeddable, renameFace } from "./local-fonts";
 import { readFontInfo } from "./font-file";
 
@@ -83,9 +84,9 @@ function findAssetRoot(): string {
       if (index > 0) return entry.name.slice(0, index);
     }
   } catch {
-    // Not reachable, fall back to APP_ROOT
+    // Not reachable, fall back to the editor pages' folder
   }
-  return new URL(`${APP_ROOT}/`, location.href).href;
+  return new URL(`${getActiveEditorVersion().root}/`, location.href).href;
 }
 
 function readArray(source: string, key: string): unknown[] {

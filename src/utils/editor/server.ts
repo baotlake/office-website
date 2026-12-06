@@ -30,6 +30,13 @@ import {
   type FileSource,
   type SavedRevision,
 } from "./drafts";
+import {
+  getActiveEditorVersion,
+  getEditorVersion,
+  getPreferredEditorVersion,
+  setActiveEditorVersion,
+  type EditorVersion,
+} from "./versions";
 import { extensionOf, fileVersion, localLocation, withExtension, type DocumentLocation, type SaveRequest, type SaveResult } from "./save";
 
 const blankDocumentFiles: Partial<Record<DocumentType, string>> = {
@@ -259,6 +266,12 @@ export class EditorServer {
   /** The file it was opened from (kept with the draft, see open-file.ts) */
   private source: FileSource | null = null;
   /**
+   * The editor version the document is edited with (versions.ts): its
+   * editor pages and its x2t build. A draft keeps the version that recorded
+   * its edits.
+   */
+  private editorVersion: EditorVersion = getActiveEditorVersion();
+  /**
    * Set when opening a file continued its draft, for the editor page to
    * tell the user (see open-file.ts); read once.
    */
@@ -291,11 +304,14 @@ export class EditorServer {
    * (an editor that connects while the new document loads must not replay
    * the previous one's edits).
    */
-  private switchDocument(id: string) {
+  private switchDocument(id: string, version: EditorVersion) {
     if (this.persist && this.stored && this.id && this.id !== id) {
       this.retired = { id: this.id, state: this.liveDraftState() };
     }
     this.id = id;
+    this.editorVersion = version;
+    setActiveEditorVersion(version);
+    converter.use(version.x2t);
     this.changes = [];
     this.changesVersion++;
     this.checkpoint = null;
@@ -336,16 +352,26 @@ export class EditorServer {
     const resolvedFileType = fileType || getFileExt(file.name) || "docx";
     const documentType = getDocumentType(resolvedFileType);
     const id = randomId();
+    const version = getPreferredEditorVersion();
     const buffer = await file.arrayBuffer();
     assertCurrent();
 
     // Cancellable callers commit the session only after reading and conversion
     // finish. Leaving the launch page therefore preserves the previous session.
-    const prepared = signal
-      ? await this.prepareDocument(buffer, resolvedFileType, assertCurrent)
-      : null;
-    assertCurrent();
-    this.switchDocument(id);
+    let prepared: Awaited<ReturnType<EditorServer["prepareDocument"]>> | null = null;
+    if (signal) {
+      // Converted by the x2t of the version it will be edited with
+      converter.use(version.x2t);
+      try {
+        prepared = await this.prepareDocument(buffer, resolvedFileType, assertCurrent);
+        assertCurrent();
+      } catch (error) {
+        // Not opened: the current document's x2t again
+        converter.use(this.editorVersion.x2t);
+        throw error;
+      }
+    }
+    this.switchDocument(id, version);
     this.fileType = resolvedFileType;
     this.file = file;
     this.title = title;
@@ -382,7 +408,7 @@ export class EditorServer {
     const binData = new Uint8Array(await response.arrayBuffer());
     assertCurrent();
 
-    this.switchDocument(randomId());
+    this.switchDocument(randomId(), getPreferredEditorVersion());
     this.fileType = fileType;
     this.title = "New Document";
     this.file = null;
@@ -411,7 +437,7 @@ export class EditorServer {
   ) {
     const assertCurrent = this.beginOpen(signal);
     const title = fileName || getFileNameFromUrl(url) || "Document";
-    this.switchDocument(randomId());
+    this.switchDocument(randomId(), getPreferredEditorVersion());
     this.fileType =
       normalizeFileType(fileType) || normalizeFileType(getFileExt(title)) || "docx";
     const documentType = getDocumentType(this.fileType);
@@ -529,6 +555,7 @@ export class EditorServer {
       saved: this.saved ?? undefined,
       location: this.location ?? undefined,
       source: this.source ?? undefined,
+      editorVersion: this.editorVersion.id,
       files: new Map(this.fsMap),
       changes: this.changes.slice(),
     };
@@ -605,7 +632,8 @@ export class EditorServer {
     assertCurrent();
     if (!draft) return null;
 
-    this.switchDocument(id);
+    // Edits are replayed by the editor version that recorded them
+    this.switchDocument(id, getEditorVersion(draft.meta.editorVersion));
     this.urlsMap.forEach((url) => URL.revokeObjectURL(url));
     this.urlsMap.clear();
     this.fsMap = draft.files;
@@ -640,6 +668,11 @@ export class EditorServer {
       unsaved: hasUnsavedEdits({ revision: this.revision, saved: this.saved ?? undefined }),
       location: this.location,
     };
+  }
+
+  /** The editor version of the current document (versions.ts). */
+  getEditorVersion() {
+    return this.editorVersion;
   }
 
   /** Where the user was in the current document, if known. */

@@ -9,10 +9,13 @@ import { AvsFileType, X2tConvertParams, X2tConvertResult } from "./types";
  * off the main thread to prevent UI blocking.
  */
 
-// Base URL for x2t files - hardcoded since blob URL workers can't determine origin
-// A build folder is never changed once deployed (immutable cache): a new build gets a new folder
-const BASE_URL = self.location.origin + "/x2t-3/";
-// const BASE_URL = self.location.origin + "/wasm/x2t/";
+/**
+ * Folder of the x2t build (x2t.js, x2t.wasm). Each editor version has its
+ * own (versions.ts): the main thread sends it in an "init" message right
+ * after creating the worker. Without one, the 9.3 build. A build folder is
+ * never changed once deployed (immutable cache): a new build gets a new folder.
+ */
+let BASE_URL = self.location.origin + "/x2t-3/";
 
 let _x2t: Module | null = null;
 let initPromise: Promise<void> | null = null;
@@ -93,10 +96,8 @@ async function ensureInit(): Promise<void> {
   return initPromise;
 }
 
-// Auto-initialize on worker creation
-ensureInit().catch((err) => {
-  console.error("[x2t.worker] Auto-init failed:", err);
-});
+// Initialized on the "init" message (which says which build), or by the
+// first conversion
 
 /**
  * Clean up temporary files after conversion
@@ -365,17 +366,25 @@ async function convert({
 }
 
 // Message types
-interface WorkerMessage {
-  id?: number;
-  type: "convert";
-  payload: X2tConvertParams;
-}
+type WorkerMessage =
+  | { id?: number; type: "convert"; payload: X2tConvertParams }
+  | { id?: undefined; type: "init"; payload: { base: string } };
 
 /**
  * Handle incoming messages from main thread
  */
 self.onmessage = async (event: MessageEvent<WorkerMessage>) => {
   const { id, type, payload } = event.data;
+
+  // Which x2t build, before anything else (no answer expected)
+  if (type === "init") {
+    const { base } = event.data.payload as { base: string };
+    if (!initPromise && base) BASE_URL = new URL(base, self.location.origin).href;
+    ensureInit().catch((err) => {
+      console.error("[x2t.worker] Init failed:", err);
+    });
+    return;
+  }
 
   try {
     switch (type) {

@@ -111,6 +111,6 @@ export function getNewUrl(type: string) {
   return `/editor?new=${type}`;
 }
 
-export const APP_ROOT = import.meta.env.VITE_APP_ROOT || "/v9.3.0.24-1";
+// The folder of the editor's pages depends on the editor version (versions.ts)
 export const PRELOAD_HTML = "/web-apps/apps/api/documents/preload.html";
 export const API_JS = "/web-apps/apps/api/documents/api.js";

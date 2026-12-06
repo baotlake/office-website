@@ -25,6 +25,11 @@ export interface DraftMeta {
   location?: DocumentLocation;
   /** The file it was opened from, as it was then (to find the draft when it is opened again) */
   source?: FileSource;
+  /**
+   * The editor version that recorded its edits (versions.ts); it is opened
+   * with that one. None: made before versions were recorded (9.3).
+   */
+  editorVersion?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -165,6 +170,7 @@ export interface DraftState {
   saved?: SavedRevision;
   location?: DocumentLocation;
   source?: FileSource;
+  editorVersion?: string;
   files: Map<string, Uint8Array>;
   changes: string[];
 }
@@ -197,6 +203,7 @@ export function writeDraft(id: string, getState: () => DraftState | null) {
         saved: state.saved,
         location: state.location,
         source: state.source,
+        editorVersion: state.editorVersion,
         count: state.changes.length,
         createdAt: previous?.createdAt ?? now,
         updatedAt: now,
