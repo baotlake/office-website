@@ -45,8 +45,10 @@ const { EditorPage } = await bundle("src/components/editor/page.tsx", "page.mjs"
     export const useHasHydrated = () => true;`,
   "@/utils/editor/utils": `
     export const API_JS='/api.js',APP_ROOT='/v1',PRELOAD_HTML='/preload.html';
-    export const getDocumentType=()=>'word';`,
+    export const getDocumentType=()=>'word';
+    export const isDocumentExtension=()=>true;`,
   "@/utils/editor/session": "export const getEditorServer=()=>globalThis.__editorTest.server;",
+  "@/utils/editor/warm": "export const warmEditor=async()=>{}; export const releaseEditorDownloads=()=>{};",
   "@/utils/editor/socket": "export default {}; export const MockSocket={on(){},off(){}};",
   "@/utils/editor/fetch": "export const createFetchProxy=()=>({});",
   "@/utils/editor/xhr": "export const createXHRProxy=()=>({});",

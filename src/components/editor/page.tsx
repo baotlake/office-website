@@ -5,8 +5,9 @@ import {
   API_JS,
   APP_ROOT,
   getDocumentType,
-  PRELOAD_HTML,
+  isDocumentExtension,
 } from "@/utils/editor/utils";
+import { releaseEditorDownloads, warmEditor } from "@/utils/editor/warm";
 import io, { MockSocket } from "@/utils/editor/socket";
 import { createFetchProxy } from "@/utils/editor/fetch";
 import { createXHRProxy } from "@/utils/editor/xhr";
@@ -18,7 +19,7 @@ import { EditorBridge } from "@/utils/editor/bridge";
 import { registerOfficeTools } from "@/utils/editor/webmcp";
 import { patchImageExport } from "@/utils/editor/image-export";
 import { patchDownload, patchPrint } from "@/utils/editor/print";
-import { createSaver } from "@/utils/editor/save";
+import { createSaver, extensionOf } from "@/utils/editor/save";
 import { createSaveToasts, downloadBlob, showOpenNotice } from "@/components/editor/save-toasts";
 import { Toaster } from "@/components/ui/sonner";
 import {
@@ -445,7 +446,29 @@ export function EditorPage() {
       return result;
     };
 
+    // Download this editor's files now, all at once, instead of one after
+    // another once the editor page asks for them (warm.ts)
+    let warmed: ReturnType<typeof getDocumentType> | null = null;
+    const warm = (fileType: string | null | undefined) => {
+      // Only a known format says which editor (unknown ones would mean Word)
+      if (!fileType || !isDocumentExtension(fileType)) return;
+      const type = getDocumentType(fileType);
+      // Once per editor; a guess from the address may be corrected by the file
+      if (type === warmed) return;
+      warmed = type;
+      // Only a head start: the editor loads its files itself anyway
+      warmEditor(type, { priority: "high" }).catch(() => {});
+    };
+
     const init = async () => {
+      // What kind of editor, if the address says
+      warm(
+        newDoc ||
+          getParam("fileType") ||
+          extensionOf(getParam("fileName") || "") ||
+          extensionOf(fileUrl?.split(/[?#]/)[0] || "") ||
+          (!draftId && server.hasDocument() ? server.getDocument().fileType : null),
+      );
       // Added font files and device fonts (only with an existing permission
       // grant) must be listed before the editor page reads its font catalog
       // (AllFonts.js): read them while the document opens.
@@ -500,6 +523,7 @@ export function EditorPage() {
         return;
       }
       if (controller.signal.aborted) return;
+      if (server.hasDocument()) warm(server.getDocument().fileType);
       if (server.hasDocument()) {
         const { key } = server.getDocument();
         // Open in another tab too: continue here as a copy (its address is
@@ -525,6 +549,7 @@ export function EditorPage() {
 
     return () => {
       controller.abort();
+      releaseEditorDownloads();
       notifyDocumentClosed();
       apiScript?.removeEventListener("load", onScriptLoad);
       apiScript?.removeEventListener("error", onScriptError);
@@ -552,9 +577,7 @@ export function EditorPage() {
           own save status (the fonts card is at the bottom right) */}
       <Toaster position="bottom-center" offset={{ bottom: 40 }} />
       <div className="w-screen h-screen">
-        <div id="placeholder">
-          <iframe className="hidden h-0 w-0" src={APP_ROOT + PRELOAD_HTML} />
-        </div>
+        <div id="placeholder" />
       </div>
     </>
   );

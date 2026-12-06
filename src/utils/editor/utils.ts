@@ -95,6 +95,11 @@ export const docTypeMap = {
   pdf: AppType.pdf,
 };
 
+/** Whether `ext` is a format the editors open. */
+export function isDocumentExtension(ext: string) {
+  return Object.hasOwn(docTypeMap, ext.toLowerCase());
+}
+
 export function getDocumentType(ext: string) {
   const code = docTypeMap[ext.toLowerCase() as keyof typeof docTypeMap];
   const type = AppType[code] as DocumentType;
