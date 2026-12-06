@@ -10,7 +10,8 @@ import { AvsFileType, X2tConvertParams, X2tConvertResult } from "./types";
  */
 
 // Base URL for x2t files - hardcoded since blob URL workers can't determine origin
-const BASE_URL = self.location.origin + "/x2t-2/";
+// A build folder is never changed once deployed (immutable cache): a new build gets a new folder
+const BASE_URL = self.location.origin + "/x2t-3/";
 // const BASE_URL = self.location.origin + "/wasm/x2t/";
 
 let _x2t: Module | null = null;
