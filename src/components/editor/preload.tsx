@@ -1,10 +1,15 @@
 import { useEffect } from "react";
+import { useRouter } from "@tanstack/react-router";
 import { DocumentType } from "@/utils/editor/types";
+
+/** The site's pages: their scripts come first, so moving between them never waits for the editor's files */
+const PAGES = ["/", "/template", "/settings", "/about", "/editor"] as const;
 
 /**
  * Gets the editors ready while the user is on a page of the site, once the
  * page has loaded and the browser is idle:
  *
+ * 0. the scripts of the site's other pages (small);
  * 1. the document converter (x2t: opening a file needs it first), the Word
  *    editor and what every editor shares, together;
  * 2. then the spreadsheet and presentation editors, at low priority;
@@ -14,6 +19,8 @@ import { DocumentType } from "@/utils/editor/types";
  * editor stops the downloads it doesn't need (warm.ts).
  */
 export function EditorPreload() {
+  const router = useRouter();
+
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -21,6 +28,8 @@ export function EditorPreload() {
     let timer: number | undefined;
 
     const prewarm = async () => {
+      if (signal.aborted) return;
+      await Promise.all(PAGES.map((to) => router.preloadRoute({ to }).catch(() => {})));
       if (signal.aborted) return;
       // Starts the converter (x2t.ts starts its worker when loaded)
       void import("@/utils/editor/session");
@@ -62,7 +71,7 @@ export function EditorPreload() {
       if (timer !== undefined) clearTimeout(timer);
       controller.abort();
     };
-  }, []);
+  }, [router]);
 
   return null;
 }

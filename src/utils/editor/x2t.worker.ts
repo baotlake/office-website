@@ -38,6 +38,26 @@ async function initX2t(): Promise<void> {
     __filename: BASE_URL,
   });
 
+  // x2t.wasm (6.9 MB) is downloaded without cookies, which puts it on a
+  // connection of its own. On the site's connection the server sends it
+  // before anything requested after it, so a page opened meanwhile waits for
+  // it (measured on a slow link: 50 s for a page's script, 1 s without).
+  // Where the files need cookies (a login in front of the site, a bot
+  // check's clearance cookie), that request fails: it is made again as the
+  // script made it.
+  const siteFetch = self.fetch.bind(self);
+  self.fetch = async (input, init) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (!/\.wasm(\?|$)/.test(url)) return siteFetch(input, init);
+    try {
+      const response = await siteFetch(input, { ...init, credentials: "omit" });
+      if (response.ok) return response;
+    } catch {
+      // Network error, or refused: tried again with cookies
+    }
+    return siteFetch(input, init);
+  };
+
   // Load x2t script in Worker context
   importScripts(scriptUrl);
 
