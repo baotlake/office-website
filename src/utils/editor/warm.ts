@@ -16,7 +16,7 @@
  * folder name, cache-first (see project notes on local fonts).
  */
 import { DocumentType } from "./types";
-import { APP_ROOT, PRELOAD_HTML } from "./utils";
+import { API_JS, APP_ROOT, PRELOAD_HTML } from "./utils";
 
 /** The sdkjs folder and web-apps app of each kind of editor */
 const EDITORS: Record<DocumentType, { sdk: string; app: string; css?: string[] }> = {
@@ -149,6 +149,14 @@ export async function warmFiles(
 }
 
 /**
+ * Downloads the editor's api.js (served with the site, not from the asset
+ * folder): an editor page needs it before its editor's first screen.
+ */
+export function warmApiScript({ background = false }: { background?: boolean } = {}) {
+  return download(new URL(APP_ROOT + API_JS, location.href).href, "high", background);
+}
+
+/**
  * Downloads what the editor for `type` needs, ahead of the editor page.
  * For an editor being opened (not `background`), background downloads of
  * other editors' files stop: they would share the connection with it.
@@ -161,6 +169,8 @@ export async function warmEditor(
   if (!options.background) {
     const base = await getAssetBase();
     const needed = new Set(files.map((file) => base + file));
+    // The editor page loads api.js too
+    needed.add(new URL(APP_ROOT + API_JS, location.href).href);
     for (const [url, entry] of downloads) {
       if (entry.background && !needed.has(url)) entry.controller.abort();
     }

@@ -9,7 +9,7 @@ const PAGES = ["/", "/template", "/settings", "/about", "/editor"] as const;
  * Gets the editors ready while the user is on a page of the site, once the
  * page has loaded and the browser is idle:
  *
- * 0. the scripts of the site's other pages (small);
+ * 0. the scripts of the site's other pages, then the editor's api.js (small);
  * 1. the document converter (x2t: opening a file needs it first), the Word
  *    editor and what every editor shares, together;
  * 2. then the spreadsheet and presentation editors, at low priority;
@@ -31,11 +31,14 @@ export function EditorPreload() {
       if (signal.aborted) return;
       await Promise.all(PAGES.map((to) => router.preloadRoute({ to }).catch(() => {})));
       if (signal.aborted) return;
-      // Starts the converter (x2t.ts starts its worker when loaded)
-      void import("@/utils/editor/session");
-      const { warmEditor, warmFiles, editorFiles, canPrefetchMore } = await import("@/utils/editor/warm");
+      const { warmApiScript, warmEditor, warmFiles, editorFiles, canPrefetchMore } = await import("@/utils/editor/warm");
       // Not stopped with this page: the next page would start them again
       const background = { background: true };
+      // Small, and what an editor page shows its first screen with
+      await warmApiScript(background);
+      if (signal.aborted) return;
+      // Starts the converter (x2t.ts starts its worker when loaded)
+      void import("@/utils/editor/session");
       await warmEditor(DocumentType.Word, background);
       if (signal.aborted || !canPrefetchMore()) return;
       await warmFiles(

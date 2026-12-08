@@ -22,6 +22,8 @@ import { patchDownload, patchPrint } from "@/utils/editor/print";
 import { createSaver, extensionOf } from "@/utils/editor/save";
 import { createSaveToasts, downloadBlob, showOpenNotice } from "@/components/editor/save-toasts";
 import { Toaster } from "@/components/ui/sonner";
+import { EditorSkeleton } from "@/components/editor/editor-skeleton";
+import { isDarkTheme } from "@/utils/utils";
 import {
   getLocalFontCatalog,
   getMergedFonts,
@@ -461,6 +463,16 @@ export function EditorPage() {
     };
 
     const init = async () => {
+      // The editor's first page (its skeleton) waits for api.js: ask for it
+      // before the editor's large files, which would share the bandwidth.
+      // The <script> added later (loadEditor) uses this download.
+      if (!window.DocsAPI?.DocEditor && !document.querySelector(`link[rel="preload"][href="${apiUrl}"]`)) {
+        const link = document.createElement("link");
+        link.rel = "preload";
+        link.as = "script";
+        link.href = apiUrl;
+        document.head.appendChild(link);
+      }
       // What kind of editor, if the address says
       warm(
         newDoc ||
@@ -576,8 +588,12 @@ export function EditorPage() {
       {/* Save prompts and results: above the editor's status bar, next to its
           own save status (the fonts card is at the bottom right) */}
       <Toaster position="bottom-center" offset={{ bottom: 40 }} />
-      <div className="w-screen h-screen">
-        <div id="placeholder" />
+      <div className="relative w-screen h-screen">
+        <EditorSkeleton dark={isDarkTheme(theme)} />
+        {/* The editor frame replaces #placeholder: above the skeleton */}
+        <div className="relative z-10 h-full w-full">
+          <div id="placeholder" />
+        </div>
       </div>
     </>
   );
