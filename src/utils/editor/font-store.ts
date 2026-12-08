@@ -13,6 +13,16 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import type { ParsedFace } from "./font-file";
 
+/** Set on a file installed from the font library (font-library.ts). */
+export type LibraryTag = {
+  /** The library font it belongs to. */
+  id: string;
+  /** Other names of the same font (e.g. 思源宋体 for Noto Serif SC). */
+  aliases: string[];
+  /** Fonts it stands in for (e.g. SimSun): used only where no font has that name. */
+  substitutes: string[];
+};
+
 export type StoredFontFile = {
   id: string;
   /** File name as added. */
@@ -21,6 +31,7 @@ export type StoredFontFile = {
   addedAt: number;
   blob: Blob;
   faces: ParsedFace[];
+  library?: LibraryTag;
 };
 
 export type ThumbnailRow = { fontKey: string; label: string; row: Uint8Array };
@@ -90,6 +101,10 @@ export async function listFontFiles(): Promise<StoredFontFile[]> {
     console.warn("[fonts] could not read added fonts:", error);
     return [];
   }
+}
+
+export async function getFontFile(id: string): Promise<StoredFontFile | undefined> {
+  return (await getDB()).get("files", id);
 }
 
 export async function hasFontFile(id: string) {

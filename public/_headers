@@ -11,6 +11,10 @@
 /blank/*
     Cache-Control: public, max-age=31556952, immutable
 
+# Font library: a folder is never changed once deployed (a new batch gets a new folder)
+/fonts/*
+    Cache-Control: public, max-age=31556952, immutable
+
 # html shell
 /
     Cache-Control: no-store

@@ -51,7 +51,8 @@ export function AddedFontsSetting() {
   const refresh = async () => {
     const { listAddedFonts } = await import("@/utils/editor/user-fonts");
     const list = await listAddedFonts();
-    setFiles(list.sort((a, b) => a.name.localeCompare(b.name)));
+    // Fonts installed from the font library are listed (and removed) there
+    setFiles(list.filter((file) => !file.library).sort((a, b) => a.name.localeCompare(b.name)));
   };
 
   useEffect(() => {

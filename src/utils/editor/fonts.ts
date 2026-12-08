@@ -227,7 +227,9 @@ export async function getExportFonts(
   const local = getMergedFonts();
   if (local) {
     const byName = new Map(
-      local.families.flatMap((f) => [f.name, ...f.aliases].map((n) => [n, f] as const)),
+      local.families.flatMap((f) =>
+        [f.name, ...f.aliases, ...(f.substitutes ?? [])].map((n) => [n, f] as const),
+      ),
     );
     await Promise.all(
       findFontNames(data, byName.keys()).flatMap((name) =>

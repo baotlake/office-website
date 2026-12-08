@@ -5,7 +5,15 @@
  * device fonts and over the editor's own fonts of the same name.
  */
 import { FontFileError, parseFontFile } from "./font-file";
-import { deleteFontFile, hasFontFile, listFontFiles, putFontFile, type StoredFontFile } from "./font-store";
+import {
+  deleteFontFile,
+  getFontFile,
+  hasFontFile,
+  listFontFiles,
+  putFontFile,
+  type LibraryTag,
+  type StoredFontFile,
+} from "./font-store";
 
 export type AddFontResult = {
   added: StoredFontFile[];
@@ -17,8 +25,15 @@ async function sha256(bytes: Uint8Array<ArrayBuffer>) {
   return [...digest].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-/** Validates and stores font files; files already added are reported as duplicates. */
-export async function addFontFiles(files: Iterable<File>): Promise<AddFontResult> {
+/**
+ * Validates and stores font files; files already added are reported as
+ * duplicates. With `library` (installed from the font library), a file that
+ * is already there gets the library's names and counts as added.
+ */
+export async function addFontFiles(
+  files: Iterable<File>,
+  { library }: { library?: LibraryTag } = {},
+): Promise<AddFontResult> {
   const result: AddFontResult = { added: [], failed: [] };
   for (const file of files) {
     try {
@@ -26,7 +41,14 @@ export async function addFontFiles(files: Iterable<File>): Promise<AddFontResult
       const faces = parseFontFile(bytes);
       const id = await sha256(bytes);
       if (await hasFontFile(id)) {
-        result.failed.push({ name: file.name, reason: "duplicate" });
+        const existing = library ? await getFontFile(id) : undefined;
+        if (existing) {
+          const tagged = { ...existing, library };
+          await putFontFile(tagged);
+          result.added.push(tagged);
+        } else {
+          result.failed.push({ name: file.name, reason: "duplicate" });
+        }
         continue;
       }
       const stored: StoredFontFile = {
@@ -36,6 +58,7 @@ export async function addFontFiles(files: Iterable<File>): Promise<AddFontResult
         addedAt: Date.now(),
         blob: new Blob([bytes], { type: "font/sfnt" }),
         faces,
+        ...(library ? { library } : {}),
       };
       await putFontFile(stored);
       result.added.push(stored);

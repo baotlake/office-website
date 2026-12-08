@@ -31,6 +31,7 @@ import { isDarkTheme } from "@/utils/utils";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { LocalFontsSetting } from "@/components/main/local-fonts-setting";
 import { AddedFontsSetting } from "@/components/main/added-fonts-setting";
+import { FontLibrarySetting } from "@/components/main/font-library-setting";
 import { DraftsSetting } from "@/components/main/drafts-setting";
 import { PersistentStorageSetting } from "@/components/main/persistent-storage-setting";
 import {
@@ -284,6 +285,7 @@ export function SettingsView() {
 
       <SettingsGroup title={m.settings_fonts()} icon={Type}>
         <LocalFontsSetting />
+        <FontLibrarySetting />
         <AddedFontsSetting />
       </SettingsGroup>
 
