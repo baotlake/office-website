@@ -32,10 +32,12 @@ interface AppState {
   plugins: PluginMode;
   /** Use fonts installed on this device in the editor (Local Font Access API). */
   localFonts: boolean;
+  /** Editor version id for new documents (versions.ts); empty for the default. */
+  editorVersion: string;
 
   // Actions
   setState: (
-    state: Partial<Pick<AppState, "name" | "language" | "theme" | "plugins" | "localFonts">>,
+    state: Partial<Pick<AppState, "name" | "language" | "theme" | "plugins" | "localFonts" | "editorVersion">>,
   ) => void;
 }
 
@@ -50,6 +52,7 @@ export const useAppStore = create<AppState>()(
       plugins: "featured",
       // On unless the user turns it off; the browser still asks for permission.
       localFonts: true,
+      editorVersion: "",
 
       // Settings Actions
       setState: (newState) => set((state) => ({ ...state, ...newState })),
@@ -72,6 +75,7 @@ export const useAppStore = create<AppState>()(
         theme: state.theme,
         plugins: state.plugins,
         localFonts: state.localFonts,
+        editorVersion: state.editorVersion,
       }),
     },
   ),

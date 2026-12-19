@@ -6,7 +6,7 @@
  */
 
 import { X2tConvertParams, X2tConvertResult } from "./types";
-import { getActiveEditorVersion } from "./versions";
+import { getPreferredEditorVersion } from "./versions";
 
 interface PendingMessage<T> {
   resolve: (value: T | PromiseLike<T>) => void;
@@ -241,4 +241,7 @@ export class X2tConverter {
 }
 
 // Default converter instance
-export const converter = new X2tConverter(getActiveEditorVersion().x2t);
+// The x2t of the version new documents open with (the site's service worker
+// loads it from the browser extension when it holds it): the editor server
+// switches it per document
+export const converter = new X2tConverter(getPreferredEditorVersion().x2t);

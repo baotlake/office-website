@@ -23,9 +23,11 @@ import {
   hasUnsavedEdits,
   loadDraft,
   markDraftSaved,
+  saveDraftSnapshot,
   saveDraftView,
   writeDraft,
   writeDraftChanges,
+  type DraftData,
   type DraftState,
   type FileSource,
   type SavedRevision,
@@ -632,6 +634,23 @@ export class EditorServer {
     assertCurrent();
     if (!draft) return null;
 
+    // Another version chosen in the settings: from the last Ctrl+S's file,
+    // when there are no edits since (edits need the version that recorded them)
+    const chosen = getPreferredEditorVersion();
+    if (
+      chosen.id !== getEditorVersion(draft.meta.editorVersion).id &&
+      draft.meta.snapshot &&
+      draft.snapshot &&
+      draft.meta.snapshot.revision === (draft.meta.revision ?? 0)
+    ) {
+      try {
+        return await this.openSnapshot(id, draft, chosen, assertCurrent);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") throw error;
+        console.warn("[drafts] could not open the draft with", chosen.id, error);
+      }
+    }
+
     // Edits are replayed by the editor version that recorded them
     this.switchDocument(id, getEditorVersion(draft.meta.editorVersion));
     this.urlsMap.forEach((url) => URL.revokeObjectURL(url));
@@ -655,6 +674,45 @@ export class EditorServer {
       documentType: getDocumentType(this.fileType),
       changes: this.changes.length,
     };
+  }
+
+  /**
+   * Opens draft `id` from its snapshot with `version`: the same document
+   * (title, location, saved state), converted again, with no edits to
+   * replay. The draft is rewritten with the new version right away.
+   */
+  private async openSnapshot(
+    id: string,
+    draft: DraftData,
+    version: EditorVersion,
+    assertCurrent: () => void,
+  ) {
+    const { meta } = draft;
+    converter.use(version.x2t);
+    let prepared: Awaited<ReturnType<EditorServer["prepareDocument"]>>;
+    try {
+      prepared = await this.prepareDocument(await draft.snapshot!.arrayBuffer(), meta.snapshot!.ext, assertCurrent);
+      assertCurrent();
+    } catch (error) {
+      // Not opened: the current document's x2t again
+      converter.use(this.editorVersion.x2t);
+      throw error;
+    }
+    this.switchDocument(id, version);
+    this.title = meta.title;
+    this.fileType = meta.fileType;
+    this.file = null;
+    this.loadPromise = null;
+    this.replaceDocumentData(prepared);
+    this.revision = meta.revision ?? 0;
+    this.saved = meta.saved ?? null;
+    this.location = meta.location ?? null;
+    this.source = meta.source ?? null;
+    // The draft's position is in the document the other version loaded
+    this.view = null;
+    this.stored = true;
+    this.writeWholeDraft(id);
+    return { id, documentType: getDocumentType(this.fileType), changes: 0 };
   }
 
   /** The current document's draft id, once it is stored (or its first write is queued) */
@@ -868,6 +926,16 @@ export class EditorServer {
     const id = this.id;
     const revision = this.revision;
     const location = this.location;
+    // Kept with the draft, saved to a file or not: it can be opened with
+    // another editor version (openDraft)
+    if (this.persist) {
+      void data.then((bytes) => {
+        if (!bytes || !revision) return;
+        saveDraftSnapshot(id, { revision, ext }, bytes).catch((error) =>
+          console.warn("[drafts] could not store the snapshot", error),
+        );
+      });
+    }
     // One save at a time: a second Ctrl+S while the first asks where to save
     // goes to the place the first one picked, not to a second picker.
     this.saveQueue = this.saveQueue.then(() =>

@@ -32,8 +32,10 @@ export function EditorPreload() {
       await Promise.all(PAGES.map((to) => router.preloadRoute({ to }).catch(() => {})));
       if (signal.aborted) return;
       const { warmApiScript, warmEditor, warmFiles, editorFiles, canPrefetchMore } = await import("@/utils/editor/warm");
-      // Not stopped with this page: the next page would start them again
-      const background = { background: true };
+      const { getPreferredEditorVersion } = await import("@/utils/editor/versions");
+      // Not stopped with this page: the next page would start them again.
+      // The files of the version new documents open with (the setting).
+      const background = { background: true, version: getPreferredEditorVersion() };
       // Small, and what an editor page shows its first screen with
       await warmApiScript(background);
       if (signal.aborted) return;

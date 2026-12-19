@@ -17,7 +17,7 @@
  */
 import { DocumentType } from "./types";
 import { API_JS, PRELOAD_HTML } from "./utils";
-import { getActiveEditorVersion, type EditorVersion } from "./versions";
+import { getActiveEditorVersion, getEditorAssetBase, type EditorVersion } from "./versions";
 
 /** The sdkjs folder and web-apps app of each kind of editor */
 const EDITORS: Record<DocumentType, { sdk: string; app: string; css?: string[] }> = {
@@ -148,6 +148,8 @@ export async function warmFiles(
     version,
   }: { priority?: Priority; background?: boolean; signal?: AbortSignal; version?: EditorVersion } = {},
 ) {
+  // Files the browser extension holds are read from it: nothing to download
+  if (getEditorAssetBase(version ?? getActiveEditorVersion())) return;
   const base = await getAssetBase(version);
   if (signal?.aborted) return;
   await Promise.all(files.map((file) => download(base + file, priority, background, signal)));

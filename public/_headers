@@ -30,6 +30,9 @@
     Cache-Control: no-store
 /manifest.webmanifest
     Cache-Control: no-cache
+# The site's service worker: a fixed URL that updates
+/sw.js
+    Cache-Control: no-cache
 /*.html
     Cache-Control: no-store
 

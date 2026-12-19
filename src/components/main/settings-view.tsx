@@ -27,6 +27,7 @@ import {
 } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import type { OfficeTheme, PluginMode } from "@/utils/editor/types";
+import { DEFAULT_EDITOR_VERSION, getEditorVersion, listEditorVersions } from "@/utils/editor/versions";
 import { isDarkTheme } from "@/utils/utils";
 import { usePageTitle } from "@/hooks/use-page-title";
 import { LocalFontsSetting } from "@/components/main/local-fonts-setting";
@@ -59,7 +60,8 @@ const sortedLanguages = [
 export function SettingsView() {
   useLocale();
   usePageTitle(m.settings_page_title());
-  const { name, language, theme, plugins, setState } = useAppStore();
+  const { name, language, theme, plugins, editorVersion, setState } = useAppStore();
+  const editorVersions = listEditorVersions();
   const hash = useRouterState({ select: (state) => state.location.hash });
 
   // Links such as the sidebar's storage indicator point at a group
@@ -236,6 +238,36 @@ export function SettingsView() {
       </SettingsGroup>
 
       <SettingsGroup title={m.settings_editor()} icon={SquarePen}>
+        {editorVersions.length > 1 && (
+          <SettingsRow
+            title={m.editor_version()}
+            description={m.editor_version_description()}
+            control={
+              <Select
+                value={getEditorVersion(editorVersion || DEFAULT_EDITOR_VERSION).id}
+                // The default is stored as "": new documents follow it if it changes
+                onValueChange={(id) => setState({ editorVersion: id === DEFAULT_EDITOR_VERSION ? "" : id })}
+              >
+                <SelectTrigger
+                  className="w-full bg-white sm:w-64 dark:bg-input/30"
+                  aria-label={m.editor_version()}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {editorVersions.map((version) => (
+                    <SelectItem key={version.id} value={version.id}>
+                      {version.id === DEFAULT_EDITOR_VERSION
+                        ? m.editor_version_default({ version: `ONLYOFFICE ${version.id}` })
+                        : `ONLYOFFICE ${version.id}`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            }
+          />
+        )}
+
         <SettingsRow
           title={m.plugins()}
           description={m.plugins_description()}

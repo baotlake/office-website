@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Check, Loader2, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { ArrowUpLeft, Check, X } from "lucide-react";
 import { m } from "@/paraglide/messages.js";
 import { useLocale } from "@/i18n";
 import { cn } from "@/lib/utils";
@@ -9,6 +10,7 @@ import {
   localFontsPermission,
   shouldOfferLocalFonts,
   snoozeLocalFontsOffer,
+  watchLocalFontsPermission,
 } from "@/utils/editor/local-fonts-prompt";
 
 type Phase = "hidden" | "offer" | "asking" | "granted" | "denied";
@@ -17,15 +19,15 @@ type Phase = "hidden" | "offer" | "asking" | "granted" | "denied";
  * Offers device fonts before the browser's permission prompt, which appears
  * only after "Allow": an unexplained prompt tends to be blocked for good.
  * Shown while device fonts are wanted (on by default) and not yet granted;
- * "Not now" hides it for 30 days. `floating` is the editor's variant: there
- * the fonts apply from the next document opened.
+ * "Later" hides it for 30 days. While the browser asks, the card shrinks to a
+ * line pointing at its prompt. The editor's (the home pages have
+ * LocalFontsChip in their header): floating at the bottom right; the fonts
+ * apply from the next document opened.
  */
 export function LocalFontsCard({
-  floating = false,
   delay = 0,
 }: {
-  floating?: boolean;
-  /** Wait before showing (ms), e.g. until the editor has loaded */
+  /** Wait before showing (ms), e.g. until the page or the editor has loaded */
   delay?: number;
 }) {
   useLocale();
@@ -45,22 +47,42 @@ export function LocalFontsCard({
     };
   }, [wanted, delay]);
 
+  // Follows the browser's answer itself: reading the fonts afterwards may
+  // take a while (or hang)
+  useEffect(
+    () =>
+      watchLocalFontsPermission((state) => {
+        if (state === "prompt") return;
+        setPhase((phase) =>
+          phase === "asking" ? (state === "granted" ? "granted" : "denied") : phase === "offer" ? "hidden" : phase,
+        );
+      }),
+    [],
+  );
+
   // Leaves the result on screen for a moment
   useEffect(() => {
     if (phase !== "granted") return;
-    const timer = setTimeout(() => setPhase("hidden"), floating ? 6000 : 4000);
+    const timer = setTimeout(() => setPhase("hidden"), 6000);
     return () => clearTimeout(timer);
-  }, [phase, floating]);
+  }, [phase]);
 
   if (phase === "hidden") return null;
 
   const allow = async () => {
     setPhase("asking");
-    // Within the click: the browser shows its prompt only for a user gesture
-    const { loadLocalFonts } = await import("@/utils/editor/local-fonts");
-    const catalog = await loadLocalFonts({ prompt: true });
+    try {
+      // Within the click: the browser shows its prompt only for a user gesture
+      const { loadLocalFonts } = await import("@/utils/editor/local-fonts");
+      await loadLocalFonts({ prompt: true });
+    } catch (error) {
+      console.warn("[local-fonts] asking failed:", error);
+    }
     const state = await localFontsPermission();
-    setPhase(catalog || state === "granted" ? "granted" : state === "denied" ? "denied" : "offer");
+    // Unless the permission watcher has moved on already
+    setPhase((phase) =>
+      phase !== "asking" ? phase : state === "granted" ? "granted" : state === "denied" ? "denied" : "offer",
+    );
   };
 
   const notNow = () => {
@@ -69,47 +91,47 @@ export function LocalFontsCard({
   };
 
   const result = phase === "granted" || phase === "denied";
+  // In <body>: a transformed ancestor would make `fixed` relative to it
+  const float = (card: React.ReactNode) => createPortal(card, document.body);
+  const frame =
+    "fixed right-4 bottom-12 z-50 w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-white shadow-xl animate-in fade-in slide-in-from-bottom-2 duration-300 dark:border-white/10 dark:bg-[#1f1f1f]";
 
-  return (
-    <div
-      role={result ? "status" : "region"}
-      aria-label={m.local_fonts_card_title()}
-      className={cn(
-        "flex gap-3.5 rounded-2xl border p-4 animate-in fade-in duration-300",
-        floating
-          ? "fixed right-4 bottom-12 z-50 w-[22rem] max-w-[calc(100vw-2rem)] border-border bg-white shadow-xl slide-in-from-bottom-2 dark:border-white/10 dark:bg-[#1f1f1f]"
-          : "border-primary/20 bg-primary/[0.04] slide-in-from-top-1 dark:border-primary/25 dark:bg-primary/[0.06]",
-      )}
-    >
+  // The browser's prompt is open at the top left: point at it
+  if (phase === "asking") {
+    return float(
+      <div role="status" className={cn(frame, "flex items-start gap-2.5 px-4 py-3")}>
+        <ArrowUpLeft aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 animate-pulse text-primary" strokeWidth={2.5} />
+        <p className="text-xs leading-relaxed text-text-secondary">{m.local_fonts_asking()}</p>
+      </div>,
+    );
+  }
+
+  return float(
+    <div role={result ? "status" : "region"} aria-label={m.local_fonts_card_title()} className={cn(frame, "flex gap-3.5 p-4")}>
       <span
         aria-hidden="true"
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 font-serif text-lg text-primary"
       >
         {phase === "granted" ? <Check className="h-5 w-5" strokeWidth={2.5} /> : "Aa"}
       </span>
-
-      <div className={cn("min-w-0 flex-1", !floating && "sm:flex sm:items-center sm:gap-6")}>
-        <div className="min-w-0 flex-1 space-y-1">
+      <div className="min-w-0 flex-1">
+        <div className="min-w-0 space-y-1">
           <p className="text-sm font-semibold">
             {phase === "granted" ? m.local_fonts_enabled() : m.local_fonts_card_title()}
           </p>
           <p className="text-xs leading-relaxed text-text-secondary">
             {phase === "granted"
-              ? floating
-                ? m.reopen_to_apply()
-                : m.local_fonts_card_body()
+              ? m.reopen_to_apply()
               : phase === "denied"
                 ? m.local_fonts_permission_denied()
                 : m.local_fonts_card_body()}
           </p>
         </div>
-
         {!result && (
-          <div className="mt-3 flex shrink-0 items-center justify-end gap-2 sm:mt-0">
+          <div className="mt-3 flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={notNow}
-              disabled={phase === "asking"}
               className={cn(
                 "rounded-lg px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-black/5 hover:text-foreground dark:hover:bg-white/10",
                 settingsFocusRing,
@@ -120,19 +142,16 @@ export function LocalFontsCard({
             <button
               type="button"
               onClick={() => void allow()}
-              disabled={phase === "asking"}
               className={cn(
-                "flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-primary/90 disabled:opacity-70",
+                "rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white shadow-xs transition-colors hover:bg-primary/90",
                 settingsFocusRing,
               )}
             >
-              {phase === "asking" && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {m.allow_local_fonts()}
             </button>
           </div>
         )}
       </div>
-
       {result && (
         <button
           type="button"
@@ -146,6 +165,6 @@ export function LocalFontsCard({
           <X className="h-4 w-4" />
         </button>
       )}
-    </div>
+    </div>,
   );
 }

@@ -60,7 +60,7 @@ test("each editor's own files, and the PDF editor on the word sdk", () => {
 
 test("files come from the editor pages' <base href>, which is remembered", async () => {
   assert.equal(await warm.getAssetBase(), CDN);
-  assert.equal(storage.get("office-editor-asset-base:/v9.3.0.24-1"), CDN);
+  assert.equal(storage.get("office-editor-asset-base:/v9.3.0.24-2-cf"), CDN);
 });
 
 test("the editor's files and the shared ones start at once, each only once", async () => {
@@ -145,9 +145,21 @@ test("an error page is not remembered as the editor pages' address", async () =>
   preloadOk = false;
   try {
     const fresh = await import(pathToFileURL(file).href + "?fresh");
-    assert.equal(await fresh.getAssetBase(), "https://site.example/v9.3.0.24-1/");
+    assert.equal(await fresh.getAssetBase(), "https://site.example/v9.3.0.24-2-cf/");
     assert.equal(storage.size, 0);
   } finally {
     preloadOk = true;
+  }
+});
+
+test("files the browser extension holds are not downloaded", async () => {
+  const meta = { content: JSON.stringify({ "v9.3.0.24-1": "chrome-extension://abc/editor/9.3.0.24-1/" }) };
+  globalThis.document = { querySelector: (selector) => (selector.includes("office-editor-assets") ? meta : null) };
+  try {
+    const fresh = await import(pathToFileURL(file).href + "?extension");
+    await fresh.warmEditor("word", { priority: "high" });
+    assert.equal(requests.length, 0);
+  } finally {
+    delete globalThis.document;
   }
 });

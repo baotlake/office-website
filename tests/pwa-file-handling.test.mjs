@@ -29,6 +29,8 @@ const providerStubs = {
     export const useRouter = () => globalThis.__pwaTest.router;`,
   "@/utils/editor/session": "export const getEditorServer = () => globalThis.__pwaTest.server;",
   "@/utils/recent-files": "export const addRecentFile = handle => globalThis.__pwaTest.remember(handle);",
+  "@/utils/site-worker": "export const registerSiteWorker = async () => null;",
+  "./versions": "export const getEditorVersion = (id) => ({ id: id || '9.3' }); export const getPreferredEditorVersion = () => ({ id: '9.3' });",
 };
 const providerBundle = await build({
   entryPoints: ["src/components/pwa-provider.tsx"], bundle: true, format: "esm",

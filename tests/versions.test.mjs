@@ -27,7 +27,7 @@ async function bundle(entry, name, stubs = {}) {
 
 // The server with two versions, a converter that records which x2t it uses,
 // and one stored draft
-const t = (globalThis.__versionsTest = { used: [], converted: [], draft: null, failConvert: false });
+const t = (globalThis.__versionsTest = { used: [], converted: [], draft: null, failConvert: false, written: [] });
 const { EditorServer } = await bundle("src/utils/editor/server.ts", "server.mjs", {
   "./versions": `
     const V = [{ id: "9.3", root: "/v9", x2t: "/x2t-9/" }, { id: "10.0", root: "/v10", x2t: "/x2t-10/" }];
@@ -48,8 +48,9 @@ const { EditorServer } = await bundle("src/utils/editor/server.ts", "server.mjs"
     export const loadDraft = async () => globalThis.__versionsTest.draft;
     export const hasUnsavedEdits = (m) => (m.revision ?? 0) > (m.saved?.revision ?? 0);
     export const addDraftFile = async () => {}; export const saveDraftView = async () => {};
-    export const writeDraft = async () => {}; export const writeDraftChanges = async () => {};
-    export const markDraftSaved = async () => {};`,
+    export const writeDraft = async (id, getState) => { globalThis.__versionsTest.written.push(getState()); return true; };
+    export const writeDraftChanges = async () => {};
+    export const markDraftSaved = async () => {}; export const saveDraftSnapshot = async () => true;`,
 });
 
 const versions = await bundle("src/utils/editor/versions.ts", "versions.mjs");
@@ -57,10 +58,36 @@ const versions = await bundle("src/utils/editor/versions.ts", "versions.mjs");
 test("versions: the default for none, or for one this build no longer has", () => {
   assert.equal(versions.DEFAULT_EDITOR_VERSION, "9.3");
   const v93 = versions.getEditorVersion("9.3");
-  assert.deepEqual(v93, { id: "9.3", root: "/v9.3.0.24-1", x2t: "/x2t-3/" });
+  assert.deepEqual(v93, {
+    id: "9.3", root: "/v9.3.0.24-2-cf", roots: { cf: "/v9.3.0.24-2-cf", eo: "/v9.3.0.24-2-eo" },
+    assets: "v9.3.0.24-1", x2t: "/x2t-3/",
+  });
   assert.equal(versions.getEditorVersion(undefined), v93, "drafts from before versions were recorded");
   assert.equal(versions.getEditorVersion("8.0"), v93);
   assert.equal(versions.getPreferredEditorVersion(), v93);
+});
+
+test("versions: each site's CDN picks the pages; one a version lacks falls back to cf", async () => {
+  const load = async (host, chosen) => {
+    globalThis.location = { hostname: host };
+    globalThis.localStorage = { getItem: () => chosen ?? null };
+    try {
+      const file = path.join(temporaryDir, "versions.mjs");
+      const module = await import(pathToFileURL(file).href + "?" + host + (chosen ?? ""));
+      return Object.assign({ cdn: module.getSiteCdn() }, module);
+    } finally {
+      delete globalThis.location;
+      delete globalThis.localStorage;
+    }
+  };
+  const apac = await load("o.ziziyi.com");
+  assert.equal(apac.cdn, "eo");
+  assert.equal(apac.getEditorVersion("9.3").root, "/v9.3.0.24-2-eo");
+  assert.equal(apac.getEditorVersion("10.0").root, "/v10.0.0.169-1-eo");
+  const main = await load("office.ziziyi.com");
+  assert.equal(main.getEditorVersion("9.3").root, "/v9.3.0.24-2-cf");
+  const chosen = await load("office.ziziyi.com", "eo");
+  assert.equal(chosen.getEditorVersion("9.3").root, "/v9.3.0.24-2-eo", "localStorage office-editor-cdn");
 });
 
 beforeEach(() => {
@@ -98,6 +125,40 @@ test("a draft opens with the version that recorded it; one from before versions 
   assert.equal(t.used.at(-1), "/x2t-9/");
 });
 
+test("a draft with no edits since its last Ctrl+S opens with the chosen version, from that file", async () => {
+  const withSnapshot = (revision, snapshotRevision) => ({
+    ...draft("9.3"),
+    meta: { ...draft("9.3").meta, revision, saved: { revision: 1, at: 1 }, snapshot: { revision: snapshotRevision, ext: "docx" } },
+    snapshot: new Blob(["docx bytes"]),
+  });
+  t.written = [];
+  const server = new EditorServer();
+  server.persist = true;
+  t.draft = withSnapshot(3, 3);
+  const opened = await server.openDraft("d1");
+  assert.equal(opened.changes, 0, "nothing to replay");
+  assert.equal(server.getEditorVersion().id, "10.0");
+  assert.equal(t.used.at(-1), "/x2t-10/");
+  assert.equal(t.converted.at(-1), "doc.docx", "converted from the snapshot");
+  const state = server.liveDraftState();
+  assert.deepEqual([state.title, state.revision, state.saved.revision, state.changes.length], ["a.docx", 3, 1, 0], "the same document");
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(t.written.at(-1)?.editorVersion, "10.0", "rewritten with the new version");
+
+  // Edits since the snapshot: replayed by the version that recorded them
+  const edited = new EditorServer();
+  t.draft = { ...withSnapshot(4, 3), meta: { ...withSnapshot(4, 3).meta, id: "d2" } };
+  assert.equal((await edited.openDraft("d2")).changes, 1);
+  assert.equal(edited.getEditorVersion().id, "9.3");
+
+  // The snapshot fails to convert: the draft as it is
+  const failing = new EditorServer();
+  t.draft = { ...withSnapshot(3, 3), meta: { ...withSnapshot(3, 3).meta, id: "d3" } };
+  t.failConvert = true;
+  assert.equal((await failing.openDraft("d3")).changes, 1);
+  assert.equal(failing.getEditorVersion().id, "9.3");
+});
+
 test("a file that fails to open leaves the current document's x2t in use", async () => {
   const server = new EditorServer();
   t.draft = draft("9.3");
@@ -118,7 +179,7 @@ test("x2t: switching builds lets started conversions finish on the earlier worke
   };
   try {
     const { X2tConverter } = await bundle("src/utils/editor/x2t.ts", "x2t.mjs", {
-      "./versions": `export const getActiveEditorVersion = () => ({ x2t: "/x2t-9/" });`,
+      "./versions": `export const getPreferredEditorVersion = () => ({ x2t: "/x2t-9/" });`,
     });
     // The module's own default converter made one already
     workers.length = 0;

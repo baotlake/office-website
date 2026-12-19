@@ -48,7 +48,7 @@ const { EditorPage } = await bundle("src/components/editor/page.tsx", "page.mjs"
     export const getDocumentType=()=>'word';
     export const isDocumentExtension=()=>true;`,
   "@/utils/editor/session": "export const getEditorServer=()=>globalThis.__editorTest.server;",
-  "@/utils/editor/warm": "export const warmEditor=async()=>{}; export const releaseEditorDownloads=()=>{};",
+  "@/utils/editor/warm": "export const warmEditor=async()=>{}; export const releaseEditorDownloads=()=>{}; export const getAssetBase=async()=>\"https://cdn.example/v1/\";",
   "@/utils/editor/socket": "export default {}; export const MockSocket={on(){},off(){}};",
   "@/utils/editor/fetch": "export const createFetchProxy=()=>({});",
   "@/utils/editor/xhr": "export const createXHRProxy=()=>({});",
@@ -87,7 +87,7 @@ function mount({ ready = true, search = "?new=docx", hash = "", hasDocument = tr
     openUrl(url, options) { openedUrls.push({ url, ...options }); },
     openDraft: async (id) => (id === "saved" ? (drafts.push(id), { id, changes: 2 }) : null),
     hasDocument: () => hasDocument, forkDraft: () => "copy", commitCheckpoint() {},
-    getEditorVersion: () => ({ id: "9.3", root: "/v1", x2t: "/x2t/" }),
+    getEditorVersion: () => ({ id: "9.3", root: "/v1", assets: "v1", x2t: "/x2t/" }),
     getDocument: () => ({ fileType: "docx", key: "doc1" }), getUser: () => ({}), setClient() {},
   };
   const drafts = [];
@@ -135,6 +135,7 @@ const { EditorServer: StoredServer } = await bundle("src/utils/editor/server.ts"
     const d = globalThis.__drafts;
     const gap = () => Object.assign(new Error("gap"), { name: "DraftGapError" });
     export const loadDraft = async () => null;
+    export const saveDraftSnapshot = async () => true;
     export const hasUnsavedEdits = (meta) => (meta.revision ?? 0) > (meta.saved?.revision ?? 0);
     export const markDraftSaved = (id, saved, location) => d.run(() => {
       const draft = d.db.get(id);

@@ -30,8 +30,22 @@ export interface DraftMeta {
    * with that one. None: made before versions were recorded (9.3).
    */
   editorVersion?: string;
+  /**
+   * The file the last Ctrl+S produced (saved to a file or not), stored with
+   * the draft: while `revision` is still this one, the draft can be opened
+   * from it with another editor version (its edits need the version that
+   * recorded them).
+   */
+  snapshot?: DraftSnapshot;
   createdAt: number;
   updatedAt: number;
+}
+
+export interface DraftSnapshot {
+  /** The draft's revision it contains */
+  revision: number;
+  /** Its format, e.g. "docx" */
+  ext: string;
 }
 
 export interface FileSource {
@@ -54,13 +68,16 @@ export interface DraftData {
   meta: DraftMeta;
   files: Map<string, Uint8Array>;
   changes: string[];
+  /** The file of `meta.snapshot`, if stored */
+  snapshot?: Blob;
 }
 
 interface DraftsDB extends DBSchema {
   drafts: { key: string; value: DraftMeta; indexes: { updatedAt: number } };
   /**
    * [draft id, path]: "Editor.bin" (gzip-compressed) or "media/…" (as is:
-   * images are compressed already). Blobs: large ones are kept out of the
+   * images are compressed already), and "~snapshot" (the file of
+   * DraftMeta.snapshot, as is). Blobs: large ones are kept out of the
    * database's records and read only when needed.
    */
   files: { key: [string, string]; value: Blob };
@@ -132,6 +149,8 @@ function enqueue<T>(task: () => Promise<T>): Promise<T> {
 
 /** Editor.bin is stored compressed; it shrinks to about 10–20 %. */
 const BASE = "Editor.bin";
+/** Not an editor file: kept apart from them (see DraftMeta.snapshot) */
+const SNAPSHOT = "~snapshot";
 
 async function pipe(data: Blob, transform: CompressionStream | DecompressionStream) {
   return new Response(data.stream().pipeThrough(transform)).blob();
@@ -192,6 +211,8 @@ export function writeDraft(id: string, getState: () => DraftState | null) {
     const fileStore = tx.objectStore("files");
     const changeStore = tx.objectStore("changes");
     const previous = await drafts.get(id);
+    // The snapshot outlives rewrites of the document (it is the whole file)
+    const snapshot = previous?.snapshot ? await fileStore.get([id, SNAPSHOT]) : undefined;
     await Promise.all([
       drafts.put({
         id,
@@ -204,12 +225,14 @@ export function writeDraft(id: string, getState: () => DraftState | null) {
         location: state.location,
         source: state.source,
         editorVersion: state.editorVersion,
+        snapshot: snapshot ? previous?.snapshot : undefined,
         count: state.changes.length,
         createdAt: previous?.createdAt ?? now,
         updatedAt: now,
       }),
       fileStore.delete(upTo(id)),
       changeStore.delete(changesFrom(id, 0)),
+      ...(snapshot ? [fileStore.put(snapshot, [id, SNAPSHOT])] : []),
       ...files.map(([path, blob]) => fileStore.put(blob, [id, path])),
       ...state.changes.map((change, i) => changeStore.put(change, [id, i])),
       tx.done,
@@ -305,6 +328,30 @@ export function markDraftSaved(
   });
 }
 
+/**
+ * Stores the file a save produced as the draft's snapshot (DraftMeta.snapshot).
+ * A draft that is not stored is left alone: never edited, it has nothing to
+ * keep.
+ */
+export function saveDraftSnapshot(id: string, snapshot: DraftSnapshot, data: Uint8Array) {
+  return enqueue(async () => {
+    const db = await getDB();
+    const tx = db.transaction(["drafts", "files"], "readwrite");
+    const meta = await tx.objectStore("drafts").get(id);
+    if (!meta || (meta.revision ?? 0) < snapshot.revision) {
+      tx.abort();
+      await tx.done.catch(() => {});
+      return false;
+    }
+    await Promise.all([
+      tx.objectStore("files").put(new Blob([data as Uint8Array<ArrayBuffer>]), [id, SNAPSHOT]),
+      tx.objectStore("drafts").put({ ...meta, snapshot }),
+      tx.done,
+    ]);
+    return true;
+  });
+}
+
 export function loadDraft(id: string): Promise<DraftData | null> {
   return enqueue(async () => {
     const db = await getDB();
@@ -312,9 +359,11 @@ export function loadDraft(id: string): Promise<DraftData | null> {
     const meta = await tx.objectStore("drafts").get(id);
     if (!meta) return null;
     const stored: [string, Blob][] = [];
+    let snapshot: Blob | undefined;
     let cursor = await tx.objectStore("files").openCursor(upTo(id));
     while (cursor) {
-      stored.push([cursor.key[1], cursor.value]);
+      if (cursor.key[1] === SNAPSHOT) snapshot = cursor.value;
+      else stored.push([cursor.key[1], cursor.value]);
       cursor = await cursor.continue();
     }
     const changes = await tx.objectStore("changes").getAll(changesFrom(id, 0));
@@ -332,7 +381,7 @@ export function loadDraft(id: string): Promise<DraftData | null> {
       console.warn("[drafts] damaged draft", id, error);
       return null;
     }
-    return { meta, files, changes };
+    return { meta, files, changes, snapshot: meta.snapshot ? snapshot : undefined };
   });
 }
 

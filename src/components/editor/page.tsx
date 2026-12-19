@@ -8,6 +8,7 @@ import {
 } from "@/utils/editor/utils";
 import { releaseEditorDownloads, warmEditor } from "@/utils/editor/warm";
 import { getPreferredEditorVersion } from "@/utils/editor/versions";
+import { siteWorkerReady } from "@/utils/site-worker";
 import io, { MockSocket } from "@/utils/editor/socket";
 import { createFetchProxy } from "@/utils/editor/fetch";
 import { createXHRProxy } from "@/utils/editor/xhr";
@@ -181,12 +182,18 @@ export function EditorPage() {
         io,
         XMLHttpRequest: xhr,
         fetch: fetchProxy,
-        Worker: function Worker(url: string, options?: WorkerOptions) {
-          const workerUrl = new URL(url, location.origin);
-          return new WorkerConstructor(
-            workerUrl.href.replace(workerUrl.origin, location.origin),
-            options,
-          );
+        // A worker must come from the site: the editor's files are on the CDN or
+        // in the extension (new Worker(chrome-extension://…) is refused). Its
+        // script is the site's copy, in this version's folder.
+        Worker: function Worker(url: string | URL, options?: WorkerOptions) {
+          const workerUrl = new URL(url, win.document.baseURI);
+          if (workerUrl.origin !== location.origin) {
+            const path = workerUrl.pathname;
+            const at = path.search(/\/(sdkjs|web-apps)\//);
+            const local = at >= 0 ? server.getEditorVersion().root + path.slice(at) : path;
+            return new WorkerConstructor(location.origin + local + workerUrl.search, options);
+          }
+          return new WorkerConstructor(workerUrl.href, options);
         },
       });
     };
@@ -392,6 +399,7 @@ export function EditorPage() {
       // it now are in place when the editor loads AllFonts.js.
       const frame = document.querySelector<HTMLIFrameElement>('iframe[name="frameEditor"]');
       if (frame?.contentWindow && getLocalFontCatalog()) installFontHooks(frame.contentWindow);
+      // Editor files from the browser extension, fonts from the CDN
       Object.assign(window, {
         editor,
       });
@@ -479,6 +487,10 @@ export function EditorPage() {
     };
 
     const init = async () => {
+      // The site's service worker loads the editor's files (from the browser
+      // extension when it holds them): active before the editor frame opens,
+      // on a first visit too
+      const workerReady = siteWorkerReady();
       // The editor's first page (its skeleton) waits for api.js: ask for it
       // before the editor's large files, which would share the bandwidth.
       // The <script> added later (loadEditor) uses this download. A draft's
@@ -567,6 +579,7 @@ export function EditorPage() {
         if (controller.signal.aborted) return;
       }
       if (!(await fontsReady)) console.warn("[local-fonts] reading fonts took over 3 s; opening without them");
+      await workerReady;
       if (controller.signal.aborted) return;
       loadEditor();
     };
@@ -602,7 +615,7 @@ export function EditorPage() {
       />
       {/* Opened straight from a download, the user may not have seen the
           home page's offer: make it here once the editor has loaded. */}
-      <LocalFontsCard floating delay={5000} />
+      <LocalFontsCard delay={5000} />
       {/* Save prompts and results: above the editor's status bar, next to its
           own save status (the fonts card is at the bottom right) */}
       <Toaster position="bottom-center" offset={{ bottom: 40 }} />
