@@ -28,7 +28,7 @@ async function bundle(entry, name, stubs = {}) {
 const { createSaver } = await bundle("src/utils/editor/save.ts", "save.mjs");
 globalThis.__saveTest = { converted: [] };
 const { EditorServer } = await bundle("src/utils/editor/server.ts", "server.mjs", {
-  "./x2t": `export const converter = { convert: async (params) => {
+  "./x2t": `export const converter = { use() {}, convert: async (params) => {
     globalThis.__saveTest.converted.push(params.fileTo);
     return { output: new Uint8Array([7, 7, 7]) };
   } };`,

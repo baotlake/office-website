@@ -18,6 +18,9 @@ const stubs = {
     export const hasUnsavedEdits = (meta) => (meta.revision ?? 0) > (meta.saved?.revision ?? 0);
     export const listDrafts = async () => { if (t.fail) throw new Error("no IndexedDB"); return t.drafts; };
     export const deleteDraft = async (id) => { t.deleted.push(id); };`,
+  "./versions": `
+    export const getEditorVersion = (id) => ({ id: id || "9.3" });
+    export const getPreferredEditorVersion = () => ({ id: globalThis.__openTest.chosen ?? "9.3" });`,
 };
 const result = await build({
   entryPoints: ["src/utils/editor/open-file.ts"], bundle: true, format: "esm", write: false,
@@ -70,6 +73,24 @@ test("all edits saved: continued if the file is unchanged, replaced if it change
   assert.deepEqual(await chooseDraft([same], f, handleFor("A")), { action: "continue", id: "d", notice: null });
   const older = draft("d", { revision: 2, saved: 2, location: local("A", "500:3") });
   assert.deepEqual(await chooseDraft([older], f, handleFor("A")), { action: "replace", id: "d" });
+});
+
+test("all edits saved, made with another editor version: replaced, opened with the chosen one", async () => {
+  const f = diskFile();
+  const v9 = draft("d", { revision: 2, saved: 2, location: local("A", version(f)) });
+  assert.deepEqual(await chooseDraft([v9], f, handleFor("A"), "10.0"), { action: "replace", id: "d" });
+  const v10 = { ...v9, editorVersion: "10.0" };
+  assert.deepEqual(await chooseDraft([v10], f, handleFor("A"), "10.0"), { action: "continue", id: "d", notice: null });
+  // The settings' choice by default
+  globalThis.__openTest.chosen = "10.0";
+  try {
+    assert.deepEqual(await chooseDraft([v9], f, handleFor("A")), { action: "replace", id: "d" });
+  } finally {
+    delete globalThis.__openTest.chosen;
+  }
+  // Unsaved edits stay with the version that recorded them
+  const unsaved = draft("d", { revision: 3, saved: 2, location: local("A", version(f)) });
+  assert.deepEqual(await chooseDraft([unsaved], f, handleFor("A"), "10.0"), { action: "continue", id: "d", notice: "continued" });
 });
 
 test("without a handle: matched by name, size and time, only for a draft never saved to a file", async () => {

@@ -3,6 +3,7 @@ import {
   type ReactNode,
 } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
+import { registerSiteWorker } from "@/utils/site-worker";
 import {
   createFileLaunchConsumer,
   isAbortError,
@@ -91,6 +92,12 @@ export function PwaProvider({ children }: { children: ReactNode }) {
       );
     }
   }, [canOpenFile, navigate]);
+
+  // The site's service worker (editor files from the extension or the CDN,
+  // cached): registered on any page, so the first editor opened is handled
+  useEffect(() => {
+    void registerSiteWorker();
+  }, []);
 
   useEffect(() => {
     mounted.current = true;

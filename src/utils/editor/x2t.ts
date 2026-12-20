@@ -6,10 +6,13 @@
  */
 
 import { X2tConvertParams, X2tConvertResult } from "./types";
+import { getPreferredEditorVersion } from "./versions";
 
 interface PendingMessage<T> {
   resolve: (value: T | PromiseLike<T>) => void;
   reject: (error: Error) => void;
+  /** The worker doing it (an earlier one may still finish its conversions) */
+  worker: Worker;
 }
 
 type Payload = {
@@ -28,12 +31,41 @@ export class X2tConverter {
   private initPromise: Promise<void> | null = null;
   private messageId = 0;
   private pendingMessages = new Map<number, PendingMessage<unknown>>();
+  /** Workers of an earlier x2t build, finishing their conversions */
+  private retiring = new Set<Worker>();
 
-  constructor() {
+  /** `base`: the folder of the x2t build to use (versions.ts) */
+  constructor(private base: string) {
     // Auto-initialize worker on construction
     if (globalThis.Worker) {
       this.init();
     }
+  }
+
+  /**
+   * Uses the x2t build in `base` from now on (another editor version).
+   * Conversions already started finish with the earlier build.
+   */
+  public use(base: string) {
+    if (base === this.base) return;
+    this.base = base;
+    const previous = this.worker;
+    this.worker = null;
+    this.initPromise = null;
+    if (previous) {
+      this.retiring.add(previous);
+      this.retireIfIdle(previous);
+    }
+    if (globalThis.Worker) this.init();
+  }
+
+  private retireIfIdle(worker: Worker) {
+    if (!this.retiring.has(worker)) return;
+    for (const pending of this.pendingMessages.values()) {
+      if (pending.worker === worker) return;
+    }
+    this.retiring.delete(worker);
+    worker.terminate();
   }
 
   /**
@@ -54,7 +86,7 @@ export class X2tConverter {
       }
 
       const id = this.getNextId();
-      this.pendingMessages.set(id, { resolve, reject });
+      this.pendingMessages.set(id, { resolve, reject, worker: this.worker });
 
       // For convert messages, use Transferable if payload contains ArrayBuffer
       if (type === "convert" && payload?.data instanceof ArrayBuffer) {
@@ -87,6 +119,7 @@ export class X2tConverter {
     } else {
       pending.resolve(payload);
     }
+    this.retireIfIdle(pending.worker);
   };
 
   /**
@@ -95,8 +128,10 @@ export class X2tConverter {
   private handleWorkerError = (error: ErrorEvent) => {
     console.error("[X2tConverter] Worker error:", error);
 
-    // Reject all pending messages
+    // Reject the failed worker's pending messages
+    const failed = error.target;
     for (const [id, pending] of this.pendingMessages) {
+      if (failed && pending.worker !== failed) continue;
       pending.reject(new Error(`Worker error: ${error.message}`));
       this.pendingMessages.delete(id);
     }
@@ -119,6 +154,8 @@ export class X2tConverter {
         // Set up message handlers
         this.worker.onmessage = this.handleWorkerMessage;
         this.worker.onerror = this.handleWorkerError;
+        // Which x2t build to load
+        this.worker.postMessage({ type: "init", payload: { base: this.base } });
 
         console.log("[X2tConverter] Worker created");
         resolve();
@@ -204,4 +241,7 @@ export class X2tConverter {
 }
 
 // Default converter instance
-export const converter = new X2tConverter();
+// The x2t of the version new documents open with (the site's service worker
+// loads it from the browser extension when it holds it): the editor server
+// switches it per document
+export const converter = new X2tConverter(getPreferredEditorVersion().x2t);

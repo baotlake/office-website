@@ -16,7 +16,8 @@
  * folder name, cache-first (see project notes on local fonts).
  */
 import { DocumentType } from "./types";
-import { APP_ROOT, PRELOAD_HTML } from "./utils";
+import { API_JS, PRELOAD_HTML } from "./utils";
+import { getActiveEditorVersion, getEditorAssetBase, type EditorVersion } from "./versions";
 
 /** The sdkjs folder and web-apps app of each kind of editor */
 const EDITORS: Record<DocumentType, { sdk: string; app: string; css?: string[] }> = {
@@ -60,16 +61,18 @@ export function commonFiles() {
   return COMMON;
 }
 
-let assetBase: Promise<string> | null = null;
+const assetBases = new Map<string, Promise<string>>();
 
 /**
- * Where the editor's files are served from: the <base href> of the editor's
- * pages (a CDN on the hosted site), or the asset folder itself (Docker).
- * Read once from a small editor page, then remembered per asset version.
+ * Where the editor's files of `version` are served from: the <base href>
+ * of its pages (a CDN on the hosted site), or its asset folder itself
+ * (Docker). Read once from a small editor page, then remembered.
  */
-export function getAssetBase(): Promise<string> {
-  const root = APP_ROOT;
-  assetBase ??= (async () => {
+export function getAssetBase(version: EditorVersion = getActiveEditorVersion()): Promise<string> {
+  const root = version.root;
+  let assetBase = assetBases.get(root);
+  if (assetBase) return assetBase;
+  assetBase = (async () => {
     const key = `office-editor-asset-base:${root}`;
     const fallback = `${location.origin}${root}/`;
     try {
@@ -97,6 +100,7 @@ export function getAssetBase(): Promise<string> {
       return fallback;
     }
   })();
+  assetBases.set(root, assetBase);
   return assetBase;
 }
 
@@ -141,11 +145,25 @@ export async function warmFiles(
     priority = "auto",
     background = false,
     signal,
-  }: { priority?: Priority; background?: boolean; signal?: AbortSignal } = {},
+    version,
+  }: { priority?: Priority; background?: boolean; signal?: AbortSignal; version?: EditorVersion } = {},
 ) {
-  const base = await getAssetBase();
+  // Files the browser extension holds are read from it: nothing to download
+  if (getEditorAssetBase(version ?? getActiveEditorVersion())) return;
+  const base = await getAssetBase(version);
   if (signal?.aborted) return;
   await Promise.all(files.map((file) => download(base + file, priority, background, signal)));
+}
+
+/**
+ * Downloads the editor's api.js (served with the site, not from the asset
+ * folder): an editor page needs it before its editor's first screen.
+ */
+export function warmApiScript({
+  background = false,
+  version = getActiveEditorVersion(),
+}: { background?: boolean; version?: EditorVersion } = {}) {
+  return download(new URL(version.root + API_JS, location.href).href, "high", background);
 }
 
 /**
@@ -155,12 +173,14 @@ export async function warmFiles(
  */
 export async function warmEditor(
   type: DocumentType,
-  options: { priority?: Priority; background?: boolean; signal?: AbortSignal } = {},
+  options: { priority?: Priority; background?: boolean; signal?: AbortSignal; version?: EditorVersion } = {},
 ) {
   const files = [...editorFiles(type), ...commonFiles()];
   if (!options.background) {
-    const base = await getAssetBase();
+    const base = await getAssetBase(options.version);
     const needed = new Set(files.map((file) => base + file));
+    // The editor page loads api.js too
+    needed.add(new URL((options.version ?? getActiveEditorVersion()).root + API_JS, location.href).href);
     for (const [url, entry] of downloads) {
       if (entry.background && !needed.has(url)) entry.controller.abort();
     }

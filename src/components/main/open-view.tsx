@@ -14,7 +14,6 @@ import { m } from "@/paraglide/messages.js";
 import { useLocale } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { FilePickerCard } from "@/components/file-picker-card";
-import { LocalFontsCard } from "@/components/local-fonts-card";
 import { DraftsList } from "@/components/drafts-list";
 import { DraftsDialog } from "@/components/drafts-dialog";
 import { useStorageUsage } from "@/hooks/use-storage-usage";
@@ -158,8 +157,6 @@ export function OpenView({
         <FilePickerCard onFileSelectWithHandle={handleFileSelectWithHandle} />
       </section>
 
-      {/* Explains device fonts before the browser asks for them */}
-      <LocalFontsCard />
 
       {/* Quick Start Section */}
       <section className="space-y-3">

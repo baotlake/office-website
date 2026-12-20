@@ -10,6 +10,7 @@ import { m } from "@/paraglide/messages.js";
 import { useLocale } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { InstallAppButton } from "@/components/install-app-button";
+import { LocalFontsChip } from "@/components/local-fonts-chip";
 import { settingsFocusRing } from "@/components/main/settings-section";
 
 export function Header({ children }: PropsWithChildren<{ className?: string }>) {
@@ -44,18 +45,24 @@ export function Header({ children }: PropsWithChildren<{ className?: string }>) 
 
   return (
     <header className="z-20 flex h-14 w-full shrink-0 items-center justify-between px-4 md:px-5">
-      <Link
-        to="/"
-        className={cn(
-          "flex items-center gap-2.5 rounded-lg py-1 pr-2 transition-opacity hover:opacity-85",
-          settingsFocusRing,
-        )}
-      >
-        <img src="/logo.svg" className="h-8 w-8" alt="ZIZIYI Office logo" />
-        <span className="text-[15px] font-bold tracking-tight text-foreground">
-          ZIZIYI Office
-        </span>
-      </Link>
+      <div className="flex min-w-0 items-center">
+        {/* From lg, as wide as the sidebar below (w-56 less the header's
+            padding): the fonts chip starts where the main panel does */}
+        <Link
+          to="/"
+          className={cn(
+            "flex items-center gap-2.5 rounded-lg py-1 pr-2 transition-opacity hover:opacity-85 lg:w-[12.75rem]",
+            settingsFocusRing,
+          )}
+        >
+          <img src="/logo.svg" className="h-8 w-8" alt="ZIZIYI Office logo" />
+          <span className="text-[15px] font-bold tracking-tight text-foreground">
+            ZIZIYI Office
+          </span>
+        </Link>
+        {/* Device fonts: near the browser's prompt at the top left */}
+        <LocalFontsChip />
+      </div>
 
       {children}
 

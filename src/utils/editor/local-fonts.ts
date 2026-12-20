@@ -45,6 +45,8 @@ type FontData = {
   addedFile?: string;
   /** Family names in other languages, read from an added file. */
   aliases?: string[];
+  /** Fonts a font library font stands in for (e.g. SimSun): see buildCatalog. */
+  substitutes?: string[];
 };
 
 type LocalFontWindow = Window & {
@@ -59,6 +61,12 @@ export type LocalFontFamily = {
   faces: [number, number, number, number];
   /** From font files the user added: replaces device and editor fonts of the same name. */
   added?: boolean;
+  /**
+   * Names of fonts this one stands in for (font library, e.g. SimSun for
+   * Noto Serif SC): ones no other font here has. Kept apart from `aliases`,
+   * which name the font itself (the font list shows the first one).
+   */
+  substitutes?: string[];
 };
 
 export type LocalFontCatalog = { faces: FontData[]; families: LocalFontFamily[] };
@@ -256,9 +264,25 @@ export function buildCatalog(faces: FontData[]): LocalFontCatalog {
     }
     if (family.added && !face.addedFile) return;
     for (const alias of face.aliases ?? []) if (!family.aliases.includes(alias)) family.aliases.push(alias);
+    for (const name of face.substitutes ?? []) {
+      family.substitutes ??= [];
+      if (!family.substitutes.includes(name)) family.substitutes.push(name);
+    }
     if (family.faces[slot] === -1) family.faces[slot] = index;
   });
   const families = [...byName.values()];
+  // A real font of that name comes first (the editor takes the first font
+  // with a matching name): a substitute only names a font no one else does.
+  const taken = new Set(families.flatMap((f) => [f.name, ...f.aliases]).map((n) => n.toLowerCase()));
+  for (const family of families) {
+    if (!family.substitutes) continue;
+    family.substitutes = family.substitutes.filter((name) => {
+      const key = name.toLowerCase();
+      if (taken.has(key)) return false;
+      taken.add(key);
+      return true;
+    });
+  }
   // The editor expects a regular face; fall back to whatever the family has.
   for (const family of families) {
     if (family.faces[0] === -1) family.faces[0] = family.faces.find((i) => i >= 0)!;
@@ -306,7 +330,8 @@ export async function loadAddedFonts() {
       style: face.style,
       fullName: face.fullName,
       postscriptName: face.postscriptName,
-      aliases: face.aliases,
+      aliases: [...face.aliases, ...(file.library?.aliases ?? [])],
+      substitutes: file.library?.substitutes,
       addedFile: file.id,
       blob: async () => file.blob,
     })),
@@ -550,6 +575,8 @@ export function installFontHooks(win: Window) {
   let fallbackFile: string | undefined;
   let added: LocalFontFamily[] = [];
   let replacedNames = new Set<string>();
+  // The editor's own font names (lower case), from __fonts_infos
+  let editorNames = new Set<string>();
   /** New row of each original __fonts_infos row (rows move when fonts are sorted in). */
   let movedTo: number[] | null = null;
 
@@ -581,6 +608,7 @@ export function installFontHooks(win: Window) {
     const infos = value as unknown[][];
     if (fileBase < 0) return infos;
     const existing = new Map(infos.map((row, i) => [String(row[0]).toLowerCase(), i]));
+    editorNames = new Set(existing.keys());
     // Device fonts fill gaps; added font files also replace editor fonts.
     added = local.families.filter((f) => f.added || !existing.has(f.name.toLowerCase()));
     const rows = added.map((f) => [f.name, ...f.faces.flatMap((face) => [face < 0 ? -1 : fileBase + face, 0])]);
@@ -627,7 +655,11 @@ export function installFontHooks(win: Window) {
         records.push(
           encodeSelectRecord({
             name: family.name,
-            aliases: family.aliases,
+            // Substitutes the editor has a font of its own for stay with that font
+            aliases: [
+              ...family.aliases,
+              ...(family.substitutes ?? []).filter((name) => !editorNames.has(name.toLowerCase())),
+            ],
             path: fileId(session.id, face),
             bold: slot >= 2,
             italic: slot % 2 === 1,

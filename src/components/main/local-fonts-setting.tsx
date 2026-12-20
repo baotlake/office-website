@@ -29,7 +29,7 @@ function extractDeviceFamilies(
 /**
  * Settings section: let the editor use fonts installed on this device. On by
  * default; the browser asks for permission when the user allows it here or
- * in LocalFontsCard (home page, editor).
+ * in LocalFontsChip (home pages' header) and LocalFontsCard (editor).
  */
 export function LocalFontsSetting() {
   useLocale();
@@ -60,7 +60,7 @@ export function LocalFontsSetting() {
       }
     });
 
-    // The permission can change outside this switch: LocalFontsCard asks
+    // The permission can change outside this switch: LocalFontsChip asks
     // for it, and the user can change it in the browser's site settings.
     const unwatch = watchLocalFontsPermission((state) => {
       if (cancelled) return;
