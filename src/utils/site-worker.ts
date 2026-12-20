@@ -148,18 +148,25 @@ export function registerSiteWorker(): Promise<ServiceWorkerRegistration | null> 
 }
 
 /**
- * Waits (at most `timeout` ms) for the worker to be active, so the editor
- * frame opened next is handled by it: on the first visit too. Never throws.
+ * Waits (at most `timeout` ms in all) for the worker to be active, so the
+ * editor frame opened next is handled by it: on the first visit too. A page
+ * the worker already handles doesn't wait: its frames are handled too, and
+ * registering again there was seen not to finish for over 12 s (Chromium,
+ * opening the editor a second time).
+ * A worker registered with other folders (the extension changed) takes over
+ * once active. Never throws.
  */
 export async function siteWorkerReady(timeout = 2000): Promise<boolean> {
-  const registration = await Promise.race([
-    registerSiteWorker(),
-    new Promise<null>((resolve) => setTimeout(() => resolve(null), timeout)),
-  ]);
-  if (!registration) return false;
-  if (registration.active) return true;
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return false;
+  const controller = navigator.serviceWorker.controller;
+  if (controller && new URL(controller.scriptURL).pathname === SCRIPT) {
+    void registerSiteWorker();
+    return true;
+  }
   return Promise.race([
-    navigator.serviceWorker.ready.then(() => true),
+    registerSiteWorker().then((registration) =>
+      !registration ? false : registration.active ? true : navigator.serviceWorker.ready.then(() => true),
+    ),
     new Promise<boolean>((resolve) => setTimeout(() => resolve(false), timeout)),
   ]);
 }

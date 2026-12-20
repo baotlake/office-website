@@ -58,3 +58,29 @@ test("the tag seen again resets the count; the switch drops the folders at once"
 test("caches kept: every version's site folders (each CDN's), CDN folder and x2t", () => {
   assert.deepEqual(sw.keptFolders().sort(), ["v10.0.0.169-1", "v10.0.0.169-1-cf", "v10.0.0.169-1-eo", "v9.3.0.24-1", "v9.3.0.24-2-cf", "v9.3.0.24-2-eo", "x2t-3"]);
 });
+
+test("ready: a page the worker handles doesn't wait for registering; otherwise one deadline", async () => {
+  // Registering never finishes (seen in Chromium on a page the worker handles)
+  const container = {
+    controller: { scriptURL: "https://site.example/sw.js?ext=x" },
+    getRegistrations: () => new Promise(() => {}),
+    register: () => new Promise(() => {}),
+    ready: new Promise(() => {}),
+  };
+  const saved = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "navigator", { value: { serviceWorker: container }, configurable: true });
+  try {
+    let start = Date.now();
+    assert.equal(await sw.siteWorkerReady(1000), true);
+    assert.ok(Date.now() - start < 100, "handled already: no wait");
+
+    container.controller = null;
+    start = Date.now();
+    assert.equal(await sw.siteWorkerReady(150), false);
+    const waited = Date.now() - start;
+    assert.ok(waited >= 140 && waited < 400, `one deadline in all (${waited} ms)`);
+  } finally {
+    if (saved) Object.defineProperty(globalThis, "navigator", saved);
+    else delete globalThis.navigator;
+  }
+});
